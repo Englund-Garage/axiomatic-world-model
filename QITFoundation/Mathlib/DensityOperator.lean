@@ -34,9 +34,11 @@ namespace IsDensityOp
 
 variable [FiniteDimensional 𝕜 E] {A : E →L[𝕜] E}
 
+omit [FiniteDimensional 𝕜 E] in
 theorem toLinearMap_isPositive (hA : A.IsDensityOp) : (A : E →ₗ[𝕜] E).IsPositive :=
   (A.isPositive_toLinearMap_iff).mpr hA.isPositive
 
+omit [FiniteDimensional 𝕜 E] in
 /-- A density operator lives on a nontrivial space: the trace on the zero space is `0 ≠ 1`. -/
 theorem nontrivial (hA : A.IsDensityOp) : Nontrivial E := by
   by_contra h

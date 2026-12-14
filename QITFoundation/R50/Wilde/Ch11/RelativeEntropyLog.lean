@@ -42,8 +42,8 @@ theorem adjoint_comp_self_le_algebraMap_opNorm_sq (T : E →L[ℂ] F) :
   have hsa : IsSelfAdjoint (algebraMap ℂ (E →L[ℂ] E) ((‖T‖ ^ 2 : ℝ) : ℂ) - adjoint T ∘L T) :=
     IsSelfAdjoint.sub (IsSelfAdjoint.algebraMap _ (Complex.conj_ofReal _)) hpos.isSelfAdjoint
   refine ⟨hsa.isSymmetric, fun x => ?_⟩
-  rw [ContinuousLinearMap.reApplyInnerSelf_apply, ContinuousLinearMap.sub_apply, inner_sub_left, map_sub,
-    Algebra.algebraMap_eq_smul_one, ContinuousLinearMap.smul_apply, ContinuousLinearMap.one_apply,
+  rw [ContinuousLinearMap.reApplyInnerSelf_apply, sub_apply, inner_sub_left, map_sub,
+    Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self,
     inner_smul_left, Complex.conj_ofReal]
   have h1 : RCLike.re (((‖T‖ ^ 2 : ℝ) : ℂ) * ⟪x, x⟫_ℂ) = ‖T‖ ^ 2 * ‖x‖ ^ 2 := by
     rw [inner_self_eq_norm_sq_to_K]
@@ -67,9 +67,9 @@ theorem cfc_log_mapL_one_of_isSelfAdjoint {σ : F →L[ℂ] F} (hσ : IsSelfAdjo
     hσ.isSymmetric.apply_eigenvectorBasis rfl j
   have hμ : TensorProduct.mapL (1 : E →L[ℂ] E) σ (bE i ⊗ₜ bF j)
       = ((hσ.isSymmetric.eigenvalues rfl j : ℝ) : ℂ) • (bE i ⊗ₜ bF j) := by
-    rw [TensorProduct.mapL_tmul, ContinuousLinearMap.one_apply, hev, TensorProduct.tmul_smul]
+    rw [TensorProduct.mapL_tmul, one_apply_eq_self, hev, TensorProduct.tmul_smul]
   rw [(hone.tensorMapL hσ).cfc_apply_smul_of_apply_eq_smul rfl ((hone.tensorMapL hσ).continuousOn_log_spectrum) hμ,
-    TensorProduct.mapL_tmul, ContinuousLinearMap.one_apply,
+    TensorProduct.mapL_tmul, one_apply_eq_self,
     hσ.cfc_apply_smul_of_apply_eq_smul rfl hσ.continuousOn_log_spectrum hev, TensorProduct.tmul_smul]
 
 omit [FiniteDimensional ℂ E] [CompleteSpace E] in
@@ -78,7 +78,7 @@ theorem eigenvalue_of_isIdempotentElem {P : E →L[ℂ] E} (hP : IsIdempotentEle
     (hμ : P x = (μ : ℂ) • x) : μ = 0 ∨ μ = 1 := by
   have h2 : P (P x) = P x := by
     have := congrArg (fun T : E →L[ℂ] E => T x) hP.eq
-    simpa [ContinuousLinearMap.mul_apply] using this
+    simpa [mul_apply_eq_comp] using this
   rw [hμ, map_smul, hμ, smul_smul] at h2
   have h3 : ((μ : ℂ) * μ - μ) • x = 0 := by rw [sub_smul, h2, sub_self]
   rcases smul_eq_zero.mp h3 with h | h
@@ -95,7 +95,7 @@ theorem cfc_log_eq_zero_of_isStarProjection {P : E →L[ℂ] E} (hP : IsStarProj
   have hsa : IsSelfAdjoint P := hP.isSelfAdjoint
   set b := hsa.isSymmetric.eigenvectorBasis rfl
   refine ContinuousLinearMap.coe_injective (b.toBasis.ext fun i ↦ ?_)
-  simp only [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe, ContinuousLinearMap.zero_apply]
+  simp only [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe, zero_apply]
   have hev : P (b i) = ((hsa.isSymmetric.eigenvalues rfl i : ℝ) : ℂ) • b i :=
     hsa.isSymmetric.apply_eigenvectorBasis rfl i
   rw [hsa.cfc_apply_smul_of_apply_eq_smul rfl hsa.continuousOn_log_spectrum hev]

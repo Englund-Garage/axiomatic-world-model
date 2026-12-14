@@ -75,11 +75,11 @@ theorem eop_mulVec_single (o : EOut) (s t : Fin 2) :
     eop o s *ᵥ Pi.single t 1 = if s = t then Pi.single o 1 else 0 := by
   funext x
   simp only [eop, mulVec, dotProduct]
-  rw [Finset.sum_eq_single t (fun y _ hy => by simp [Pi.single_apply, hy]) (by simp)]
+  rw [Finset.sum_eq_single t (fun y _ hy => by simp [hy]) (by simp)]
   by_cases h : s = t
   · subst h; by_cases hx : x = o
     · subst hx; simp
-    · simp [hx, Pi.single_apply]
+    · simp [hx]
   · simp [h, Ne.symm h]
 
 theorem eop_ct_mul_eop (o o' : EOut) (s s' : Fin 2) :
@@ -88,8 +88,8 @@ theorem eop_ct_mul_eop (o o' : EOut) (s s' : Fin 2) :
   simp only [Matrix.mul_apply, conjTranspose_apply, eop]
   rw [Finset.sum_eq_single o' (fun x _ hx => by simp [hx]) (by simp)]
   by_cases h : o = o'
-  · subst h; by_cases ha : a = s <;> by_cases hb : b = s' <;> simp [ha, hb, vecMulVec_apply, Pi.single_apply]
-  · simp only [h, if_false, Matrix.zero_apply]
+  · subst h; by_cases ha : a = s <;> by_cases hb : b = s' <;> simp [ha, hb, vecMulVec_apply]
+  · simp only [h, ite_false, Matrix.zero_apply]
     by_cases ha : a = s <;> by_cases hb : b = s' <;> simp [ha, hb, Ne.symm h]
 
 theorem sqrt_mul_self_c {p : ℝ} (hp : 0 ≤ p) : (Real.sqrt p : ℂ) * (Real.sqrt p : ℂ) = p := by
@@ -108,7 +108,7 @@ theorem shipped_kraus_sum (pc pi p2 pl : ℝ) (hc : 0 ≤ pc) (hi : 0 ≤ pi) (h
   fin_cases a <;> fin_cases b
   all_goals
     simp only [Matrix.add_apply, Matrix.smul_apply]
-    simp [vecMulVec_apply, Pi.single_apply, Prod.ext_iff, Complex.star_def, Complex.conj_ofReal]
+    simp [vecMulVec_apply, Prod.ext_iff, Complex.conj_ofReal]
   all_goals first
     | linear_combination ec
     | linear_combination ec + el + ei + e2
@@ -126,15 +126,15 @@ theorem corrected_kraus_sum (pc pi p2 pl : ℝ) (hc : 0 ≤ pc) (hi : 0 ≤ pi) 
   fin_cases a <;> fin_cases b
   all_goals
     simp only [Matrix.add_apply, Matrix.smul_apply]
-    simp [vecMulVec_apply, Pi.single_apply, Prod.ext_iff, Complex.star_def, Complex.conj_ofReal]
-  all_goals first
+    simp [vecMulVec_apply, Prod.ext_iff, Complex.conj_ofReal]
+  first
     | linear_combination ec
     | linear_combination ec + el + ei + e2
 
 theorem shipped_dark_trace (pc pi p2 pl : ℝ) (hc : 0 ≤ pc) (hi : 0 ≤ pi) (h2 : 0 ≤ p2) (hl : 0 ≤ pl) :
     (krausMap (shippedKraus pc pi p2 pl) darkDM).trace = pc := by
   rw [krausMap_trace, shipped_kraus_sum pc pi p2 pl hc hi h2 hl]
-  simp [Matrix.trace, Fin.sum_univ_two, Matrix.mul_apply, darkDM, vecMulVec_apply, Pi.single_apply,
+  simp [Matrix.trace, Fin.sum_univ_two, darkDM, vecMulVec_apply, Pi.single_apply,
     Matrix.vecMul, dotProduct]
 
 theorem shipped_not_tracePreserving (pc pi p2 pl : ℝ) (hc : 0 ≤ pc) (hi : 0 ≤ pi) (h2 : 0 ≤ p2)
@@ -144,7 +144,7 @@ theorem shipped_not_tracePreserving (pc pi p2 pl : ℝ) (hc : 0 ≤ pc) (hi : 0 
   have e := h darkDM
   rw [shipped_dark_trace pc pi p2 pl hc hi h2 hl] at e
   have : darkDM.trace = 1 := by
-    simp [Matrix.trace, Fin.sum_univ_two, darkDM, vecMulVec_apply, Pi.single_apply]
+    simp [Matrix.trace, darkDM, vecMulVec_apply, Pi.single_apply]
   rw [this] at e
   have : pc = 1 := by exact_mod_cast e
   linarith
@@ -154,7 +154,7 @@ theorem shipped_bright_trace (pc pi p2 pl : ℝ) (hc : 0 ≤ pc) (hi : 0 ≤ pi)
     (hsum : pc + pi + p2 + pl = 1) :
     (krausMap (shippedKraus pc pi p2 pl) brightDM).trace = 1 := by
   rw [krausMap_trace, shipped_kraus_sum pc pi p2 pl hc hi h2 hl]
-  simp [Matrix.trace, Fin.sum_univ_two, Matrix.mul_apply, brightDM, vecMulVec_apply, Pi.single_apply,
+  simp [Matrix.trace, Fin.sum_univ_two, brightDM, vecMulVec_apply, Pi.single_apply,
     Matrix.vecMul, dotProduct]
   have : ((pc + pl + pi + p2 : ℝ) : ℂ) = 1 := by rw [show pc + pl + pi + p2 = 1 by linarith]; simp
   push_cast at this; exact this
@@ -209,7 +209,7 @@ theorem darkCounts_one_photon (dc : ℝ) (hdc : 0 < dc) :
     simp only [darkCounts, Matrix.trace, Fin.sum_univ_three, Matrix.add_apply, Matrix.smul_apply,
       smul_eq_mul, Matrix.diag_apply]
     simp [onePhotonDM, Fin.sum_univ_three, Matrix.mul_apply,
-      conjTranspose_apply, ann, vecMulVec_apply, Pi.single_apply, Complex.star_def,
+      conjTranspose_apply, ann, vecMulVec_apply, Pi.single_apply,
       Complex.conj_ofReal]
     linear_combination (dc : ℂ) * h2
   refine ⟨ht, ?_⟩

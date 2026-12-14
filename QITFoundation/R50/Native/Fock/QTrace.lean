@@ -65,7 +65,7 @@ theorem sum_norm_sq_basis_independent (b : HilbertBasis ι ℂ E) (c : HilbertBa
   calc
     _ = ∑' i, ∑' j, ENNReal.ofReal (‖inner ℂ (c j) (T (b i))‖ ^ 2) := by
       simp only [basis_tsum_enorm_sq]
-    _ = ∑' j, ∑' i, ENNReal.ofReal (‖inner ℂ (c j) (T (b i))‖ ^ 2) := ENNReal.tsum_comm
+    _ = ∑' j, ∑' i, ENNReal.ofReal (‖inner ℂ (c j) (T (b i))‖ ^ 2) := tsum_comm
     _ = ∑' j, ∑' i, ENNReal.ofReal (‖inner ℂ (b i) (T (c j))‖ ^ 2) := by
       congr 1; ext j
       congr 1; ext i
@@ -517,7 +517,7 @@ theorem tsum_finite_product (n : ℕ) (w : ℕ → ℝ≥0∞) :
   | succ n ih =>
     rw [← (Fin.consEquiv (fun _ : Fin (n + 1) => ℕ)).tsum_eq]
     simp only [Fin.consEquiv_apply, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
-    rw [ENNReal.tsum_prod' ]
+    rw [tsum_prod' ]
     simp only [ENNReal.tsum_mul_left, ih, ENNReal.tsum_mul_right, pow_succ']
 
 def thermalWeight (n : ℕ) (r : ℝ) (k : Fin n → ℕ) : ℝ :=

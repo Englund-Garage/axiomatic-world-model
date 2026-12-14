@@ -74,12 +74,12 @@ theorem channelCoherentInfo_block_additive {S : QSystem.{0}} [Nontrivial S.space
     {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
     Wilde.Ch13.channelCoherentInfo (NA (m + n))
       = Wilde.Ch13.channelCoherentInfo (NA m) + Wilde.Ch13.channelCoherentInfo (NA n) := by
-  haveI : ∀ k : ℕ, Nontrivial ((S ^⊗ₛ k).space) := fun k => nontrivial_tensorPow_space k
+  have : ∀ k : ℕ, Nontrivial ((S ^⊗ₛ k).space) := fun k => nontrivial_tensorPow_space k
   obtain ⟨φm⟩ := R50Aux.nonempty_pureState_of_nontrivial (S ^⊗ₛ m)
   obtain ⟨φn⟩ := R50Aux.nonempty_pureState_of_nontrivial (S ^⊗ₛ n)
-  haveI : Nonempty (PureState ((S ^⊗ₛ m) ⊗ (S ^⊗ₛ m))) := ⟨φm.tmul φm⟩
-  haveI : Nonempty (PureState ((S ^⊗ₛ n) ⊗ (S ^⊗ₛ n))) := ⟨φn.tmul φn⟩
-  haveI : Nonempty (PureState (((S ^⊗ₛ m) ⊗ (S ^⊗ₛ n)) ⊗ ((S ^⊗ₛ m) ⊗ (S ^⊗ₛ n)))) :=
+  have : Nonempty (PureState ((S ^⊗ₛ m) ⊗ (S ^⊗ₛ m))) := ⟨φm.tmul φm⟩
+  have : Nonempty (PureState ((S ^⊗ₛ n) ⊗ (S ^⊗ₛ n))) := ⟨φn.tmul φn⟩
+  have : Nonempty (PureState (((S ^⊗ₛ m) ⊗ (S ^⊗ₛ n)) ⊗ ((S ^⊗ₛ m) ⊗ (S ^⊗ₛ n)))) :=
     ⟨(φm.tmul φn).tmul (φm.tmul φn)⟩
   have h := Wilde.Ch13.theorem13_5_1
     (isChannel_blockChannel hE m) (isDegradable_blockChannel hE hEd m hm)

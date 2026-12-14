@@ -10,7 +10,7 @@ import QITFoundation.R50.Mathlib.Topology.Algebra.UniformMulAction
 import AxQM.Concrete.Pauli
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.LinearAlgebra.Matrix.Hermitian
-import Mathlib.Data.Complex.Basic
+import Mathlib.Basic.Complex.Basic
 
 /-! Concrete environment vectors and dilation for qubit dephasing.
 Ported from the Apache-2.0 formalization of Wilde's text by the same author. -/

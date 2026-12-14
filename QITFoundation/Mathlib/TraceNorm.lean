@@ -113,8 +113,8 @@ theorem exists_opNorm_le_one_trace_comp_eq_traceNorm (T : E →ₗ[𝕜] F) :
     ∃ W : F →L[𝕜] E, ‖W‖ ≤ 1 ∧
       LinearMap.trace 𝕜 E (W.toLinearMap ∘ₗ T) = (T.traceNorm : 𝕜) := by
   classical
-  have := FiniteDimensional.complete 𝕜 E
-  have := FiniteDimensional.complete 𝕜 F
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 F
   set b := T.isSymmetric_adjoint_comp_self.eigenvectorBasis rfl with hb
   set lam := T.isSymmetric_adjoint_comp_self.eigenvalues rfl with hlam
   set s : Fin (finrank 𝕜 E) → ℝ := fun i => T.singularValues i with hs_def

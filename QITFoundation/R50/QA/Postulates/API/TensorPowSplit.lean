@@ -56,9 +56,6 @@ the induced Hilbert norm (`whnf` timeout, measured); after `delta` the goal's in
 projections of the reducible `QSystem.ofModel`, which reducible unification closes directly. -/
 def QSystem.R50Aux.tensorPowCarrier (S : QSystem) (n : ℕ) :
     (⨂[ℂ] _ : Fin n, S.space) ≃ₗᵢ[ℂ] (S ^⊗ₛ n).space := by
-  first
-  | exact LinearIsometryEquiv.refl ℂ _
-  | (delta QSystem.tensorPow QSystem.piTensor
-     with_reducible exact PiTensorProduct.HilbertTensor.R50Aux.ofTensorₗᵢ ℂ (fun _ : Fin n => S.space))
+  exact LinearIsometryEquiv.refl ℂ _
 
 end AxQM

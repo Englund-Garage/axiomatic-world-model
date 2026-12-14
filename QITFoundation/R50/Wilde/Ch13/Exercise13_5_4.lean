@@ -87,9 +87,9 @@ theorem exercise13_5_4 [Nonempty (PureState ((A ⊗ B) ⊗ (A ⊗ B)))]
     rw [State.entropyExchange_eq_vonNeumannEntropy_dilationEnv, hUM,
       show τ.reducedRight.dilationEnv UM ωM = Mc τ.reducedRight from hMcM _] at h
     exact h
-  haveI : Nonempty (Wilde.Core.Coding.krausIdxBetween (A ⊗ B) (EA ⊗ EB)) := by
-    haveI := τ.nontrivial_space
-    haveI := (ωN.tmul ωM).toState.nontrivial_space
+  have : Nonempty (Wilde.Core.Coding.krausIdxBetween (A ⊗ B) (EA ⊗ EB)) := by
+    have := τ.nontrivial_space
+    have := (ωN.tmul ωM).toState.nontrivial_space
     refine ⟨⟨0, ?_⟩⟩
     have h1 : 0 < Module.finrank ℂ (A ⊗ B).space := Module.finrank_pos
     have h2 : 0 < Module.finrank ℂ (EA ⊗ EB).space := Module.finrank_pos

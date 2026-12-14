@@ -69,6 +69,7 @@ theorem vonNeumannEntropy_eq_entropy_of_eigenbasis {A : E →L[𝕜] E} {ι : Ty
 
 -- provenance: N&C §2.4.2, Theorem 2.5 in spectral form (the eigenvalues of ρ are a probability
 -- distribution).
+omit [FiniteDimensional 𝕜 E] in
 /-- The eigenvalues of a density operator, in any orthonormal eigenbasis, are nonnegative and sum
 to one. -/
 theorem IsDensityOp.nonneg_and_sum_eq_one_of_eigenbasis {A : E →L[𝕜] E} (hA : A.IsDensityOp)

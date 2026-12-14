@@ -86,7 +86,7 @@ theorem propagator_op_generator (H : Observable S) (ℏ t₁ t₂ : ℝ) :
 /-- No time elapsed: the propagator is the identity. -/
 theorem propagator_self (H : Observable S) (ℏ t : ℝ) : H.propagator ℏ t t = Evolution.id := by
   ext1
-  simp [propagator_op_generator, Evolution.id]
+  simp [Evolution.id]
 
 -- provenance: N&C §2.2.2 (U(t₁,t₂) U(t₀,t₁) = U(t₀,t₂)); exp of commuting summands (Mathlib
 -- `NormedSpace.exp_add_of_commute`); new.
@@ -94,7 +94,7 @@ theorem propagator_self (H : Observable S) (ℏ t : ℝ) : H.propagator ℏ t t 
 `t₂`. -/
 theorem propagator_comp (H : Observable S) (ℏ t₀ t₁ t₂ : ℝ) :
     (H.propagator ℏ t₁ t₂).comp (H.propagator ℏ t₀ t₁) = H.propagator ℏ t₀ t₂ := by
-  letI : NormedAlgebra ℚ (S →L[ℂ] S) := .restrictScalars ℚ ℂ _
+  let : NormedAlgebra ℚ (S →L[ℂ] S) := .restrictScalars ℚ ℂ _
   ext1
   rw [Evolution.comp_op, propagator_op_generator, propagator_op_generator, propagator_op_generator, ← ContinuousLinearMap.mul_def,
     ← NormedSpace.exp_add_of_commute (((Commute.refl H.generator).smul_left _).smul_right _),
@@ -240,10 +240,10 @@ theorem heisenberg_mean (H : Observable S) (X : S →L[ℂ] S) (ψ : PureState S
   have key : ⟪φ, X ((NormedSpace.exp ((t : ℂ) • A) * A) ψ.vec)⟫_ℂ +
       ⟪(NormedSpace.exp ((t : ℂ) • A) * A) ψ.vec, X φ⟫_ℂ =
       ⟪φ, (I • (H.op * X - X * H.op)) φ⟫_ℂ := by
-    rw [hcomm, ContinuousLinearMap.mul_apply, ← hφ]
-    simp only [hA, generator, ContinuousLinearMap.smul_apply, ContinuousLinearMap.sub_apply,
+    rw [hcomm, mul_apply_eq_comp, ← hφ]
+    simp only [hA, generator, smul_apply, sub_apply,
       map_smul, inner_smul_left, inner_smul_right, inner_sub_right, hsa]
-    simp only [conj_neg_I, ContinuousLinearMap.mul_apply]
+    simp only [conj_neg_I, mul_apply_eq_comp]
     ring
   unfold PureState.cmean
   simp only [Evolution.evolvePure, hamEvolution]

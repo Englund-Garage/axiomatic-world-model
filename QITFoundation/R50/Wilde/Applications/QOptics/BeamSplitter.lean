@@ -228,7 +228,7 @@ theorem kron_toFock_eq_sum {N : ℕ} (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
   by_cases hr : (r1 : ℕ) < 2 <;> by_cases hs : (s1 : ℕ) < 2 <;>
     by_cases h2 : r2 = 0 <;> by_cases h3 : s2 = 0
   all_goals first
-    | (simp only [hr, hs, h2, h3, and_self, and_true, true_and, and_false, false_and, dite_true,
+    | (simp only [hr, hs, h2, h3, and_self, and_true, true_and, and_false,
         ite_true, ite_false, mul_one, mul_zero, zero_mul, one_mul,
         dite_eq_left_of_eq_true, dite_eq_right_of_eq_false]; done)
     | simp [hr, hs, h2, h3, Ne.symm h2, Ne.symm h3]

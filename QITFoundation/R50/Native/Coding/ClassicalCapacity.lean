@@ -298,7 +298,7 @@ theorem mul_one_sub_avgError_le_finrank {S : QSystem.{u}} (E : State S → State
     (M : ℝ) * (1 - c.avgError E hE) ≤ (Module.finrank ℂ S.space : ℝ) ^ n := by
   have h_nonneg : 0 ≤ (Module.finrank ℂ S.space : ℝ) ^ n := by positivity
   rcases eq_or_ne M 0 with rfl | hM
-  · simpa using h_nonneg
+  · simp
   · have h_avg : 1 - c.avgError E hE = c.avgSuccess E hE := by
       unfold Native.ClassicalCode.avgError
       ring
@@ -318,7 +318,7 @@ theorem isClassicalAchievableRate_le_log_finrank {S : QSystem.{u}} [Nonempty (St
     (hR : IsClassicalAchievableRate E hE R) :
     R ≤ Real.log (Module.finrank ℂ S.space : ℝ) := by
   let ρ : State S := Classical.choice inferInstance
-  haveI : Nontrivial S.space := AxQM.State.nontrivial_space ρ
+  have : Nontrivial S.space := AxQM.State.nontrivial_space ρ
   have hd : 0 < (Module.finrank ℂ S.space : ℝ) := by
     exact_mod_cast (Module.finrank_pos (R := ℂ) (M := S.space))
   unfold IsClassicalAchievableRate at hR
@@ -412,7 +412,7 @@ theorem isEmpty_state_tensorPow_of_isEmpty {S : QSystem.{u}} (h : IsEmpty (State
     IsEmpty (State (S.tensorPow n)) := by
   apply IsEmpty.mk
   intro τ
-  haveI : Nontrivial (S.tensorPow n).space := τ.nontrivial_space
+  have : Nontrivial (S.tensorPow n).space := τ.nontrivial_space
   have hpos : 0 < Module.finrank ℂ (S.tensorPow n).space := Module.finrank_pos
   rw [QSystem.finrank_tensorPow_space] at hpos
   have hbase : 0 < Module.finrank ℂ S.space := by
@@ -420,7 +420,7 @@ theorem isEmpty_state_tensorPow_of_isEmpty {S : QSystem.{u}} (h : IsEmpty (State
     have hz : Module.finrank ℂ S.space = 0 := Nat.eq_zero_of_not_pos hnot
     rw [hz, zero_pow (Nat.ne_of_gt hn)] at hpos
     exact (lt_irrefl 0) hpos
-  haveI : Nontrivial S.space := Module.nontrivial_of_finrank_pos hbase
+  have : Nontrivial S.space := Module.nontrivial_of_finrank_pos hbase
   exact h.false (AxQM.maximallyMixedState S)
 
 /-- On an empty state space, `channelHolevoSet F = ∅`, so `channelHolevo F = 0`. -/
@@ -447,11 +447,11 @@ theorem classicalCapacity_eq_zero_of_isEmpty {S : QSystem.{u}} (h : IsEmpty (Sta
     classicalCapacity E hE = 0 := by
   have hset : {R | IsClassicalAchievableRate E hE R} = ∅ := by
     ext R
-    simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     rintro ⟨M, c, herr, hrate⟩
     have hM : ∀ n, 1 ≤ n → M n = 0 := by
       intro n hn
-      haveI : IsEmpty (State (S.tensorPow n)) := isEmpty_state_tensorPow_of_isEmpty h hn
+      have : IsEmpty (State (S.tensorPow n)) := isEmpty_state_tensorPow_of_isEmpty h hn
       by_contra hMn
       have hpos : 0 < M n := Nat.pos_of_ne_zero hMn
       exact IsEmpty.false ((c n).encoder ⟨0, hpos⟩)

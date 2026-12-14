@@ -164,7 +164,7 @@ theorem ccr_trunc_sector (i j : Fin (N + 1)) (hi : (i : ℕ) < N) :
     (ann N * cre N - cre N * ann N) i j = (1 : Matrix (Fin (N + 1)) (Fin (N + 1)) ℂ) i j := by
   rw [ccr_trunc]
   have : ¬ (Fin.last N = i) := fun h => by rw [← h] at hi; simp at hi
-  simp [topProj, Matrix.single_apply, this]
+  simp [topProj, this]
 
 -- provenance: `a` maps |n⟩ to |n−1⟩, never onto |N⟩; new.
 /-- `|N⟩⟨N| a = 0`: `a` never populates the top level. -/

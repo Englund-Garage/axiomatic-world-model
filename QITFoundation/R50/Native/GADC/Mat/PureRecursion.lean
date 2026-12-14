@@ -21,6 +21,7 @@ def vecMass (ψ : ι → ℂ) : ℝ := ∑ i, Complex.normSq (ψ i)
 theorem vecMass_nonneg (ψ : ι → ℂ) : 0 ≤ vecMass ψ :=
   Finset.sum_nonneg (fun i _ ↦ Complex.normSq_nonneg (ψ i))
 
+omit [Fintype ι] in
 theorem pure_posSemidef (ψ : ι → ℂ) : (pure ψ).PosSemidef :=
   Matrix.posSemidef_vecMulVec_self_star ψ
 

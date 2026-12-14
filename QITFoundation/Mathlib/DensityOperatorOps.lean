@@ -33,6 +33,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSp
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
   [CompleteSpace E] [CompleteSpace F]
 
+omit [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F] in
 /-- Conjugating a density operator by an isometric isomorphism gives a density operator. -/
 theorem IsDensityOp.conjStarAlgEquiv {A : E →L[𝕜] E} (hA : A.IsDensityOp) (e : E ≃ₗᵢ[𝕜] F) :
     (e.conjStarAlgEquiv A).IsDensityOp where
@@ -51,9 +52,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteD
 /-- The tensor product of positive operators is positive. -/
 theorem IsPositive.mapL {A : E →L[ℂ] E} {B : F →L[ℂ] F} (hA : A.IsPositive) (hB : B.IsPositive) :
     (TensorProduct.mapL A B).IsPositive := by
-  have := FiniteDimensional.complete ℂ E
-  have := FiniteDimensional.complete ℂ F
-  have : CompleteSpace (E ⊗[ℂ] F) := FiniteDimensional.complete ℂ _
+  have := FiniteDimensional.completeSpace ℂ E
+  have := FiniteDimensional.completeSpace ℂ F
+  have : CompleteSpace (E ⊗[ℂ] F) := FiniteDimensional.completeSpace ℂ _
   obtain ⟨X, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (nonneg_iff_isPositive.mpr hA)
   obtain ⟨Y, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (nonneg_iff_isPositive.mpr hB)
   rw [TensorProduct.mapL_mul, star_eq_adjoint, star_eq_adjoint, ← TensorProduct.adjoint_mapL]
@@ -63,7 +64,7 @@ theorem IsPositive.mapL {A : E →L[ℂ] E} {B : F →L[ℂ] F} (hA : A.IsPositi
 theorem IsDensityOp.norm_sum_sqrt_tmul_single {A : E →L[ℂ] E} (hA : A.IsDensityOp) :
     ‖∑ i, CFC.sqrt A (stdOrthonormalBasis ℂ E i) ⊗ₜ[ℂ]
       EuclideanSpace.single i (1 : ℂ)‖ = 1 := by
-  have := FiniteDimensional.complete ℂ E
+  have := FiniteDimensional.completeSpace ℂ E
   set b := stdOrthonormalBasis ℂ E
   have hinner : ⟪∑ i, CFC.sqrt A (b i) ⊗ₜ[ℂ] EuclideanSpace.single i (1 : ℂ),
       ∑ i, CFC.sqrt A (b i) ⊗ₜ[ℂ] EuclideanSpace.single i (1 : ℂ)⟫_ℂ = 1 := by

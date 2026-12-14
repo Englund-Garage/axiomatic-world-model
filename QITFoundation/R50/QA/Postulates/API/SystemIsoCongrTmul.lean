@@ -49,7 +49,7 @@ theorem congrIsometry_conjStarAlgEquiv_mapL [CompleteSpace (E ⊗[𝕜] F)]
   apply ContinuousLinearMap.coe_injective
   apply TensorProduct.ext'
   intro x y
-  simp [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, congrIsometry_symm]
+  simp
 
 end TensorProduct.R50Aux
 

@@ -75,12 +75,12 @@ theorem coeff_coeff_rhs (U W : Poly) (k e : ℕ) :
     (((X 0 * C U + X 1 * C W : Q)^(k+e)).coeff (degree k e)).coeff (degree k e) =
       ((k+e).choose k : ℝ) * (U^k * W^e).coeff (degree k e) := by
   rw [add_pow, coeff_sum, coeff_sum, Finset.sum_eq_single k]
-  · rw [Nat.add_sub_cancel_left, X_mul_pow, ← Nat.cast_comm, ← C_eq_coe_nat, coeff_C_mul,
+  · rw [Nat.add_sub_cancel_left, X_mul_pow, ← Nat.cast_comm, ← C_eq_natCast, coeff_C_mul,
       coeff_monomial]
     simp only [↓reduceIte]
     rw [← map_natCast (C : ℝ →+* Poly), coeff_C_mul]
   · intro j _ hj
-    rw [X_mul_pow, ← Nat.cast_comm, ← C_eq_coe_nat, coeff_C_mul, coeff_monomial]
+    rw [X_mul_pow, ← Nat.cast_comm, ← C_eq_natCast, coeff_C_mul, coeff_monomial]
     have hne : degree j (k + e - j) ≠ degree k e := fun h => hj ((degree_eq_iff _ _ _ _).mp h).1
     simp only [hne, ↓reduceIte, mul_zero]
     rfl

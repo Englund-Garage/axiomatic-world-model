@@ -25,7 +25,7 @@ theorem IsSeparableState.eq_mix {σ : State (A ⊗ B)} (h : Wilde.Ch04.IsSeparab
       (ψ : ι → PureState A) (φ : ι → PureState B),
       σ = State.mix p hp hsum fun x => (ψ x).toState.tmul (φ x).toState := by
   obtain ⟨ι, hι, p, ψ, φ, hp, hsum, hop⟩ := h
-  letI := hι
+  let := hι
   refine ⟨ι, hι, p, hp, hsum, ψ, φ, ?_⟩
   apply State.ext
   rw [State.mix_op, hop]

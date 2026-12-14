@@ -26,9 +26,14 @@ def IsTensorChannel (E : State A → State A) (M : State B → State B)
     (EM : State (A ⊗ B) → State (A ⊗ B)) : Prop :=
   IsChannel EM ∧ ∀ (ρ : State A) (σ : State B), EM (ρ.tmul σ) = (E ρ).tmul (M σ)
 
+section
+universe u
+
 /-- The iterated system: `A^{(0)} = A` and `A^{(n+1)} = A ⊗ A^{(n)}`. -/
-noncomputable def iterSystem (A : QSystem) : ℕ → QSystem
+noncomputable def iterSystem (A : QSystem.{u}) : ℕ → QSystem.{u}
   | 0 => A
   | n + 1 => A ⊗ iterSystem A n
+
+end
 
 end Wilde.Ch13

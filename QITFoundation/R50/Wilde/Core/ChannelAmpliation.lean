@@ -42,8 +42,7 @@ theorem superopAmpliationₗ_conj_rTensor_ref {R R' : Type*} [NormedAddCommGroup
           superopAmpliationₗ R Φ A ∘ₗ
           (↑(LinearIsometryEquiv.rTensor G e).symm.toLinearEquiv : R' ⊗[ℂ] G →ₗ[ℂ] R ⊗[ℂ] G) := by
   obtain ⟨X, rfl⟩ := (homTensorHomEquiv ℂ R H R H).surjective A
-  induction X using TensorProduct.induction_on with
-  | zero => simp
+  induction X using TensorProduct.inductionOn with
   | tmul B C =>
       rw [homTensorHomEquiv_apply, TensorProduct.homTensorHomMap_apply]
       simp only [LinearIsometryEquiv.toLinearEquiv_symm, LinearIsometryEquiv.toLinearEquiv_rTensor]

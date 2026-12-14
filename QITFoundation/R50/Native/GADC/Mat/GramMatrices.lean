@@ -37,7 +37,7 @@ omit [DecidableEq ι] [DecidableEq κ] in
 theorem mass_nonneg (A : Matrix ι κ ℂ) : 0 ≤ mass A :=
   (Complex.nonneg_iff.mp (Matrix.posSemidef_self_mul_conjTranspose A).trace_nonneg).1
 
-omit [DecidableEq κ] in
+omit [DecidableEq κ] [Fintype ι] in
 theorem one_add_gram_posDef (A : Matrix ι κ ℂ) : (1 + gram A).PosDef :=
   Matrix.PosDef.one.add_posSemidef (Matrix.posSemidef_self_mul_conjTranspose A)
 

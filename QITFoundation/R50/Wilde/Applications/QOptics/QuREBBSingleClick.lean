@@ -74,7 +74,7 @@ theorem kron_one_mulVec_sv (B : Matrix (TwoMode 2) (TwoMode 2) ℂ) (s : Spin2) 
   rw [Fintype.sum_prod_type, Finset.sum_eq_single s]
   · by_cases h : t = s
     · subst h; simp [sv, mulVec, dotProduct]
-    · simp [sv, kronecker_apply, one_apply, h]
+    · simp [sv, h]
   · intro b _ hb; simp [sv, hb]
   · simp
 
@@ -82,8 +82,8 @@ theorem clickA_ket (m n : Fin 3) : clickA *ᵥ ket m n = if m ≠ 0 then ket m n
   funext p
   simp only [mulVec, dotProduct, clickA, ket, Pi.single_apply, mul_ite, mul_one, mul_zero]
   rw [Finset.sum_ite_eq']
-  simp only [Finset.mem_univ, if_true]
-  split_ifs with h1 h2 h3 <;> simp_all [Prod.ext_iff, ket, Pi.single_apply]
+  simp only [Finset.mem_univ, ite_true]
+  split_ifs with h1 h2 h3 <;> simp_all [Prod.ext_iff, Pi.single_apply]
 
 theorem cut_eq_iff (x : Fin 3) (p : Fin 2) :
     ((x : ℕ) < 2 ∧ cut x = p) ↔ x = Fin.castLE (by omega) p := by
@@ -97,7 +97,8 @@ theorem joint_vecMulVec (u w : Fin 2 × Fin 2 → ℂ) :
       vecMulVec (emb2 u w) (star (emb2 u w)) := by
   ext i j
   simp only [joint, emb2, vecMulVec_apply, Pi.star_apply]
-  split_ifs with h1 h2 h3 <;> simp_all <;> first | ring | tauto
+  split_ifs with h1 h2 h3 <;> simp_all
+  ring
 
 theorem joint_add_left (A B C : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ) :
     joint (A + B) C = joint A C + joint B C := by
@@ -128,7 +129,7 @@ theorem emb2_single (a b p q : Fin 2) :
   simp only [emb2, sv, ket, Pi.single_apply, Prod.mk.injEq]
   by_cases hs1 : s1 = a <;> by_cases hs2 : s2 = b <;>
     by_cases hmp : m = Fin.castLE (by omega) p <;> by_cases hnq : n = Fin.castLE (by omega) q <;>
-    simp_all <;> omega
+    simp_all
 
 theorem single_mulVec_star (U : Matrix Joint Joint ℂ) (y : Joint → ℂ) :
     U * vecMulVec y (star y) * Uᴴ = vecMulVec (U *ᵥ y) (star (U *ᵥ y)) := by
@@ -138,20 +139,22 @@ theorem node_K0 (α η : ℝ) (hη0 : 0 ≤ η) :
     kronecker (1 : Matrix (Fin 2) (Fin 2) ℂ) (adK0 (1 - η)) *ᵥ nodeKet α =
       (Real.sqrt (1 - α) : ℂ) • (Pi.single (0, 0) 1 : Fin 2 × Fin 2 → ℂ) +
         ((Real.sqrt α * Real.sqrt η : ℝ) : ℂ) • (Pi.single (1, 1) 1 : Fin 2 × Fin 2 → ℂ) := by
+  have _ := hη0
   funext ⟨s, p⟩
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, Prod.mk.injEq]
-  simp only [mulVec, dotProduct, kronecker_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
-    one_apply, adK0, nodeKet, sub_sub_cancel]
-  fin_cases s <;> fin_cases p <;> simp [Pi.single_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;> ring
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
+    adK0, nodeKet, sub_sub_cancel]
+  fin_cases s <;> fin_cases p <;> simp
+  ring
 
 theorem node_K1 (α η : ℝ) :
     kronecker (1 : Matrix (Fin 2) (Fin 2) ℂ) (adK1 (1 - η)) *ᵥ nodeKet α =
       ((Real.sqrt (1 - η) * Real.sqrt α : ℝ) : ℂ) • (Pi.single (1, 0) 1 : Fin 2 × Fin 2 → ℂ) := by
   funext ⟨s, p⟩
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, Prod.mk.injEq]
-  simp only [mulVec, dotProduct, kronecker_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
-    one_apply, adK1, nodeKet]
-  fin_cases s <;> fin_cases p <;> simp [Pi.single_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;> ring
+  simp only [Pi.smul_apply, smul_eq_mul, Pi.single_apply, Prod.mk.injEq]
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
+    adK1, nodeKet]
+  fin_cases s <;> fin_cases p <;> simp
 
 theorem nodeLoss_nodeState (α η : ℝ) :
     nodeLoss (1 - η) (nodeState α) =
@@ -201,14 +204,14 @@ theorem yv_00 (α η : ℝ) : yv (u0 α η) (u0 α η) =
         (sv (0, 1) (ket 1 0) + sv (1, 0) (ket 1 0)) +
       (((Real.sqrt α * Real.sqrt η) * (Real.sqrt α * Real.sqrt η) * (1 / Real.sqrt 2) : ℝ) : ℂ) •
         sv (1, 1) (ket 2 0) := by
-  simp only [yv, u0, u1, emb2_add_left, emb2_add_right, emb2_smul_left,
+  simp only [yv, u0, emb2_add_left, emb2_add_right, emb2_smul_left,
     emb2_smul_right, emb2_single, castLE_zero3, castLE_one3, mix, mulVec_add, mulVec_smul,
     kron_one_mulVec_sv, bs_pi4_00, bs_pi4_01, bs_pi4_10, bs_pi4_11, sv_add, sv_sub, sv_smul,
     mulVec_sub, clickA_ket, Real.cos_pi_div_four, Real.sin_pi_div_four]
-  simp only [ne_eq, Fin.one_eq_zero_iff, OfNat.ofNat_ne_zero, not_false_eq_true, if_true,
-    not_true_eq_false, if_false, sv_zero, smul_zero, sub_zero, zero_sub, add_zero, zero_add]
+  simp only [ne_eq, Fin.one_eq_zero_iff,
+    not_true_eq_false, ite_false, sv_zero, smul_zero, sub_zero, add_zero, zero_add]
   funext x
-  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, Pi.neg_apply, smul_eq_mul]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   push_cast
   simp only [not_false_eq_true, ↓reduceIte]
   ring
@@ -216,14 +219,14 @@ theorem yv_00 (α η : ℝ) : yv (u0 α η) (u0 α η) =
 theorem yv_01 (α η : ℝ) : yv (u0 α η) (u1 α η) =
     (((Real.sqrt α * Real.sqrt η) * (Real.sqrt (1 - η) * Real.sqrt α) * (Real.sqrt 2 / 2) : ℝ) : ℂ) •
       sv (1, 1) (ket 1 0) := by
-  simp only [yv, u0, u1, emb2_add_left, emb2_add_right, emb2_smul_left,
+  simp only [yv, u0, u1, emb2_add_left, emb2_smul_left,
     emb2_smul_right, emb2_single, castLE_zero3, castLE_one3, mix, mulVec_add, mulVec_smul,
-    kron_one_mulVec_sv, bs_pi4_00, bs_pi4_01, bs_pi4_10, bs_pi4_11, sv_add, sv_sub, sv_smul,
+    kron_one_mulVec_sv, bs_pi4_00, bs_pi4_10, sv_sub, sv_smul,
     mulVec_sub, clickA_ket, Real.cos_pi_div_four, Real.sin_pi_div_four]
-  simp only [ne_eq, Fin.one_eq_zero_iff, OfNat.ofNat_ne_zero, not_false_eq_true, if_true,
-    not_true_eq_false, if_false, sv_zero, smul_zero, sub_zero, zero_sub, add_zero, zero_add]
+  simp only [ne_eq, Fin.one_eq_zero_iff,
+    not_true_eq_false, ite_false, sv_zero, smul_zero, sub_zero, zero_add]
   funext x
-  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, Pi.neg_apply, smul_eq_mul]
+  simp only [Pi.smul_apply, smul_eq_mul]
   push_cast
   simp only [not_false_eq_true, ↓reduceIte]
   ring
@@ -231,21 +234,21 @@ theorem yv_01 (α η : ℝ) : yv (u0 α η) (u1 α η) =
 theorem yv_10 (α η : ℝ) : yv (u1 α η) (u0 α η) =
     (((Real.sqrt (1 - η) * Real.sqrt α) * (Real.sqrt α * Real.sqrt η) * (Real.sqrt 2 / 2) : ℝ) : ℂ) •
       sv (1, 1) (ket 1 0) := by
-  simp only [yv, u0, u1, emb2_add_left, emb2_add_right, emb2_smul_left,
+  simp only [yv, u0, u1, emb2_add_right, emb2_smul_left,
     emb2_smul_right, emb2_single, castLE_zero3, castLE_one3, mix, mulVec_add, mulVec_smul,
-    kron_one_mulVec_sv, bs_pi4_00, bs_pi4_01, bs_pi4_10, bs_pi4_11, sv_add, sv_sub, sv_smul,
-    mulVec_sub, clickA_ket, Real.cos_pi_div_four, Real.sin_pi_div_four]
-  simp only [ne_eq, Fin.one_eq_zero_iff, OfNat.ofNat_ne_zero, not_false_eq_true, if_true,
-    not_true_eq_false, if_false, sv_zero, smul_zero, sub_zero, zero_sub, add_zero, zero_add]
+    kron_one_mulVec_sv, bs_pi4_00, bs_pi4_01, sv_add, sv_smul,
+    clickA_ket, Real.cos_pi_div_four, Real.sin_pi_div_four]
+  simp only [ne_eq, Fin.one_eq_zero_iff,
+    not_true_eq_false, ite_false, sv_zero, smul_zero, add_zero, zero_add]
   funext x
-  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, Pi.neg_apply, smul_eq_mul]
+  simp only [Pi.smul_apply, smul_eq_mul]
   push_cast
   simp only [not_false_eq_true, ↓reduceIte]
   ring
 
 theorem yv_11 (α η : ℝ) : yv (u1 α η) (u1 α η) = 0 := by
-  simp only [yv, u1, emb2_smul_left, emb2_smul_right, emb2_single, castLE_zero3, castLE_one3, mix,
-    mulVec_smul, kron_one_mulVec_sv, bs_pi4_00, sv_smul, clickA_ket]
+  simp only [yv, u1, emb2_smul_left, emb2_smul_right, emb2_single, castLE_zero3, mix,
+    mulVec_smul, kron_one_mulVec_sv, bs_pi4_00, clickA_ket]
   simp [sv_zero]
 
 theorem yv_def (u w : Fin 2 × Fin 2 → ℂ) :
@@ -292,7 +295,7 @@ theorem traceEnv_sv (s t : Spin2) (m n m' n' : Fin 3) :
   ext i j
   simp only [traceEnv, vecMulVec_apply, Pi.star_apply, sv, Matrix.smul_apply, smul_eq_mul]
   by_cases hi : i = s <;> by_cases hj : j = t <;>
-    simp [hi, hj, ket, Pi.single_apply, Fintype.sum_prod_type, apply_ite star, ite_and,
+    simp [hi, hj, ket, Pi.single_apply, apply_ite star, ite_and,
       Finset.sum_ite_eq', eq_comm]
 
 theorem traceEnv_zero_left (z : Joint → ℂ) : vecMulVec (0 : Joint → ℂ) (star z) = 0 := by
@@ -312,8 +315,8 @@ theorem heralded_single_click (α η : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1) 
     node_K1 α η
   simp only [heralded, nodeLoss_nodeState, h0, h1, joint_add_left, joint_add_right,
     joint_vecMulVec, conj_add, single_mulVec_star, yv_def, yv_00, yv_01, yv_10, yv_11,
-    traceEnv_add, vv_add, vv_smul, vv_smul_left, vv_smul_right, vv_add_left, vv_add_right,
-    traceEnv_zero_left, traceEnv_zero_right, traceEnv_smul, traceEnv_sv, add_zero, zero_add]
+    traceEnv_add, vv_smul_left, vv_smul_right, vv_add_left, vv_add_right,
+    traceEnv_zero_right, traceEnv_smul, traceEnv_sv, add_zero]
   have cA2 : ((Real.sqrt α : ℝ) : ℂ) ^ 2 = α := by
     rw [← Complex.ofReal_pow, Real.sq_sqrt hα0]
   have cA4 : ((Real.sqrt α : ℝ) : ℂ) ^ 4 = (α : ℂ) ^ 2 := by
@@ -332,7 +335,7 @@ theorem heralded_single_click (α η : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1) 
     rw [inv_pow, cR2, one_div]
   ext ⟨a1, a2⟩ ⟨b1, b2⟩
   fin_cases a1 <;> fin_cases a2 <;> fin_cases b1 <;> fin_cases b2 <;>
-  simp [psiPlus, downDown, vecMulVec_apply, Pi.single_apply, Complex.star_def] <;>
+  simp [psiPlus, downDown, vecMulVec_apply] <;>
   (ring_nf; simp only [cA2, cA4, cB2, cE2, cE4, cG2, cR2, cRi2]; ring_nf)
 
 end

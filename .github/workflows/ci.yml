@@ -23,7 +23,23 @@ jobs:
             lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       - name: Fetch Mathlib cache
         run: lake exe cache get || true
-      - name: Build
-        run: lake build
-      - name: Axiom audit
-        run: lake env lean scripts/AxiomAudit.lean
+      - name: Build (warnings as errors)
+        run: lake build --wfail
+      - name: Orphan module check
+        run: python3 scripts/check_orphan_modules.py
+      - name: Axiom & integrity audit
+        run: lake env lean -DwarningAsError=true scripts/AxiomAudit.lean
+      - name: Non-vacuity witness-pair gate
+        run: lake env lean -DwarningAsError=true scripts/VacuityAudit.lean
+      - name: Dependency graph export & validation
+        run: |
+          lake env lean -DwarningAsError=true scripts/QitDeclInventory.lean
+          lake env lean -DwarningAsError=true scripts/DepGraphExport.lean
+          python3 scripts/validate_dep_graph.py --inventory out/QIT_DECL_INVENTORY.txt out/QIT_DEP_GRAPH.json
+      - name: Upload dependency graph artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qit-dep-graph
+          path: out/QIT_DEP_GRAPH.json
+      - name: Planted negative & positive CI controls
+        run: python3 scripts/ci_negative_controls.py

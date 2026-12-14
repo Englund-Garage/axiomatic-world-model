@@ -30,13 +30,13 @@ superadditive direction holds for arbitrary channels, and degradability belongs 
 The `Nonempty (PureState _)` family is carried explicitly rather than as an instance because the
 induction needs it at every level of the tower. -/
 theorem corollary13_5_1_ge {N : State A → State A}
-    (Nn : ∀ n : ℕ, State (iterSystem.{u, u} A n) → State (iterSystem.{u, u} A n)) (hN0 : Nn 0 = N)
+    (Nn : ∀ n : ℕ, State (iterSystem.{u} A n) → State (iterSystem.{u} A n)) (hN0 : Nn 0 = N)
     (hNn : ∀ n, IsTensorChannel N (Nn n) (Nn (n + 1)))
     (NnR : ∀ n : ℕ,
-      State (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n) →
-        State (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n))
+      State (iterSystem.{u} A n ⊗ iterSystem.{u} A n) →
+        State (iterSystem.{u} A n ⊗ iterSystem.{u} A n))
     (hNnR : ∀ n, IsTensorChannel id (Nn n) (NnR n))
-    (hne : ∀ n, Nonempty (PureState (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n))) :
+    (hne : ∀ n, Nonempty (PureState (iterSystem.{u} A n ⊗ iterSystem.{u} A n))) :
     ∀ n : ℕ, ((n : ℝ) + 1) * channelCoherentInfo (NnR 0) ≤ channelCoherentInfo (NnR n) := by
   intro n
   induction n with
@@ -61,20 +61,20 @@ none. The induction needs every level of the tower to be a degradable channel, w
 `Wilde.Ch13.isDegradable_iterTensor` with `Wilde.Ch13.isChannel_iterTensor` — Wilde's own words
 "a tensor power of a degradable channel is degradable", supplied rather than assumed. -/
 theorem corollary13_5_1_le {N : State A → State A} (hN : IsChannel N) (hNd : IsDegradable N)
-    (Nn : ∀ n : ℕ, State (iterSystem.{u, u} A n) → State (iterSystem.{u, u} A n)) (hN0 : Nn 0 = N)
+    (Nn : ∀ n : ℕ, State (iterSystem.{u} A n) → State (iterSystem.{u} A n)) (hN0 : Nn 0 = N)
     (hNn : ∀ n, IsTensorChannel N (Nn n) (Nn (n + 1)))
     (NnR : ∀ n : ℕ,
-      State (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n) →
-        State (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n))
+      State (iterSystem.{u} A n ⊗ iterSystem.{u} A n) →
+        State (iterSystem.{u} A n ⊗ iterSystem.{u} A n))
     (hNnR : ∀ n, IsTensorChannel id (Nn n) (NnR n))
-    (hne : ∀ n, Nonempty (PureState (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n))) :
+    (hne : ∀ n, Nonempty (PureState (iterSystem.{u} A n ⊗ iterSystem.{u} A n))) :
     ∀ n : ℕ, channelCoherentInfo (NnR n) ≤ ((n : ℝ) + 1) * channelCoherentInfo (NnR 0) := by
   intro n
   induction n with
   | zero => simp
   | succ n ih =>
       have : Nonempty (PureState
-          ((A ⊗ iterSystem.{u, u} A n) ⊗ (A ⊗ iterSystem.{u, u} A n))) := hne (n + 1)
+          ((A ⊗ iterSystem.{u} A n) ⊗ (A ⊗ iterSystem.{u} A n))) := hne (n + 1)
       have hNA : IsTensorChannel id N (NnR 0) := hN0 ▸ hNnR 0
       have hstep :
           channelCoherentInfo (NnR (n + 1))
@@ -91,13 +91,13 @@ theorem corollary13_5_1_le {N : State A → State A} (hN : IsChannel N) (hNd : I
 Corollary 13.4.1 … and the additivity property in Theorem 13.5.1"; both inductions are here, one
 per direction, each applying its own half of that theorem. -/
 theorem corollary13_5_1 {N : State A → State A} (hN : IsChannel N) (hNd : IsDegradable N)
-    (Nn : ∀ n : ℕ, State (iterSystem.{u, u} A n) → State (iterSystem.{u, u} A n)) (hN0 : Nn 0 = N)
+    (Nn : ∀ n : ℕ, State (iterSystem.{u} A n) → State (iterSystem.{u} A n)) (hN0 : Nn 0 = N)
     (hNn : ∀ n, IsTensorChannel N (Nn n) (Nn (n + 1)))
     (NnR : ∀ n : ℕ,
-      State (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n) →
-        State (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n))
+      State (iterSystem.{u} A n ⊗ iterSystem.{u} A n) →
+        State (iterSystem.{u} A n ⊗ iterSystem.{u} A n))
     (hNnR : ∀ n, IsTensorChannel id (Nn n) (NnR n))
-    (hne : ∀ n, Nonempty (PureState (iterSystem.{u, u} A n ⊗ iterSystem.{u, u} A n))) :
+    (hne : ∀ n, Nonempty (PureState (iterSystem.{u} A n ⊗ iterSystem.{u} A n))) :
     ∀ n : ℕ, channelCoherentInfo (NnR n) = ((n : ℝ) + 1) * channelCoherentInfo (NnR 0) := fun n =>
   le_antisymm (corollary13_5_1_le hN hNd Nn hN0 hNn NnR hNnR hne n)
     (corollary13_5_1_ge Nn hN0 hNn NnR hNnR hne n)

@@ -90,7 +90,7 @@ theorem reducedRight_postMeasurement_onRight_op (m : Measurement ι T) (ρ : Sta
   rw [State.reducedRight_op, postMeasurement_onRight_op_toLinearMap, LinearMap.partialTraceLeft_smul,
     LinearMap.partialTraceLeft_tensorMap_id_comp]
   apply ContinuousLinearMap.coe_injective
-  rw [LinearMap.coe_toContinuousLinearMap, ContinuousLinearMap.coe_smul,
+  rw [LinearMap.coe_toContinuousLinearMap, ContinuousLinearMap.toLinearMap_smul,
     ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
     ContinuousLinearMap.adjoint_toLinearMap, State.reducedRight_op,
     LinearMap.coe_toContinuousLinearMap]
@@ -120,7 +120,7 @@ theorem postMeasurement_basisMeasRight_eq_tmul (b : OrthonormalBasis ι ℂ T.sp
     (ρ : State (S ⊗ T)) (i : ι) (h : (basisMeasRight b S).bornProb ρ i ≠ 0) :
     (basisMeasRight b S).postMeasurement ρ i h =
       (cqCond b ρ i).tmul (basisPure b i).toState := by
-  rw [cqCond, dif_pos h, ← reducedRight_postMeasurement_basisMeasRight b ρ i h]
+  rw [cqCond, dite_eq_left h, ← reducedRight_postMeasurement_basisMeasRight b ρ i h]
   exact State.eq_tmul_of_isPure_reducedRight _
     (by rw [reducedRight_postMeasurement_basisMeasRight b ρ i h]; exact ⟨_, rfl⟩)
 

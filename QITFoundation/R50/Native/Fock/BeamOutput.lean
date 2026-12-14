@@ -350,7 +350,7 @@ theorem unitary_weighted_mass (b : HilbertBasis (Sigma I) ℂ E)
     (x : E) (w : S → ℝ≥0∞) :
     (∑' i : Sigma I, w i.1 * ENNReal.ofReal (‖inner ℂ (b i) (unitary b U hcol hrow x)‖^2)) =
       ∑' i : Sigma I, w i.1 * ENNReal.ofReal (‖inner ℂ (b i) x‖^2) := by
-  rw [ENNReal.tsum_sigma', ENNReal.tsum_sigma']
+  rw [tsum_sigma', tsum_sigma']
   congr 1
   funext s
   simp only [tsum_fintype, ← Finset.mul_sum]
@@ -387,17 +387,17 @@ theorem matrixMoment_ensemble [DecidableEq A] {v : I → H A}
       simp only [lp.inner_single_left, RCLike.inner_apply, map_one, mul_one]
     rw [← h.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun _ => sq_nonneg _) h.summable]
   simp only [matrixMoment, he, ← ENNReal.tsum_mul_left, vectorMoment]
-  exact ENNReal.tsum_comm
+  exact tsum_comm
 
 theorem partialTrace_moment [DecidableEq A] {v : I → H (A × B)}
     (hv : Summable (fun i => ‖v i‖^2)) (w : A → ℝ≥0∞) :
     matrixMoment w (partialTrace v) = ∑' i, vectorMoment (fun ab : A × B => w ab.1) (v i) := by
   rw [partialTrace, matrixMoment_ensemble (hasSum_slice_family hv.hasSum).summable]
   simp only [vectorMoment, slice_apply]
-  rw [ENNReal.tsum_prod', ENNReal.tsum_comm]
+  rw [tsum_prod', tsum_comm]
   congr 1
   funext i
-  rw [ENNReal.tsum_comm, ← ENNReal.tsum_prod]
+  rw [tsum_comm, ← tsum_prod]
 
 theorem tensor_add_moment (w : A → ℝ≥0∞) (u : B → ℝ≥0∞) (x : H A) (y : H B) :
     vectorMoment (fun ab : A × B => w ab.1+u ab.2) (tensor x y) =
@@ -409,7 +409,7 @@ theorem tensor_add_moment (w : A → ℝ≥0∞) (u : B → ℝ≥0∞) (x : H A
     simpa only [vectorMoment, one_mul] using vectorMoment_one y
   change (∑' ab : A × B, (w ab.1+u ab.2)*ENNReal.ofReal (‖x ab.1*y ab.2‖^2)) = _
   simp only [norm_mul, mul_pow, ENNReal.ofReal_mul (sq_nonneg _),
-    add_mul, ENNReal.tsum_add, ENNReal.tsum_prod']
+    add_mul, tsum_add, tsum_prod']
   congr 1
   · simp only [← mul_assoc, ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, hy, vectorMoment]
   · simp only [mul_left_comm (u _) (ENNReal.ofReal _), ENNReal.tsum_mul_left,
@@ -427,7 +427,7 @@ theorem ensemble_tensor_add_moment [DecidableEq A] [DecidableEq B]
   have hz₁ : (∑' j, ENNReal.ofReal (‖z j‖^2)) = 1 := by
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => sq_nonneg _) hz.summable, hz.tsum_eq]
     norm_num
-  simp only [tensor_add_moment, ENNReal.tsum_add, ENNReal.tsum_prod',
+  simp only [tensor_add_moment, tsum_add, tsum_prod',
     ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, hv₁, hz₁, one_mul, mul_one]
   rw [matrixMoment_ensemble hv.summable, matrixMoment_ensemble hz.summable]
 
@@ -494,9 +494,9 @@ theorem beamOutput_energy_le {n : ℕ} (η : ℝ) (hη : η ∈ Set.Icc 0 1) (ρ
   calc
     _ ≤ ∑' a, vectorMoment (fun ab : PairedIndex n =>
         (photons ab.1 : ℝ≥0∞)+photons ab.2) (mixedVector η hη ρA ρB a) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro a
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro ab
       exact mul_le_mul' le_self_add le_rfl
     _ = ∑' a : PairedIndex n, vectorMoment (fun ab : PairedIndex n =>

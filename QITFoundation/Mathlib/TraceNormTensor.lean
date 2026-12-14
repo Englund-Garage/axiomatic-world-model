@@ -71,7 +71,7 @@ variable {E F : Type*}
 /-- `|A ⊗ B| = |A| ⊗ |B|` for the continuous-functional-calculus absolute value. -/
 theorem abs_mapL (A : E →L[ℂ] E) (B : F →L[ℂ] F) :
     CFC.abs (TensorProduct.mapL A B) = TensorProduct.mapL (CFC.abs A) (CFC.abs B) := by
-  have : CompleteSpace (E ⊗[ℂ] F) := FiniteDimensional.complete ℂ _
+  have : CompleteSpace (E ⊗[ℂ] F) := FiniteDimensional.completeSpace ℂ _
   have hnn : 0 ≤ TensorProduct.mapL (CFC.abs A) (CFC.abs B) :=
     nonneg_iff_isPositive.mpr ((isPositive_cfcAbs A).mapL (isPositive_cfcAbs B))
   rw [CFC.abs]

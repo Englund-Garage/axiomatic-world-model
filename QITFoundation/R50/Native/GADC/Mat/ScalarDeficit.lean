@@ -57,7 +57,7 @@ def deficitLog (x y z t : ℝ) : ℝ :=
 theorem deficitSpectrum_nonneg {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z)
     (i : Fin 5) : 0 ≤ deficitSpectrum x y z i := by
   have h := blockLambda_properties hx hy hz
-  fin_cases i <;> simp [deficitSpectrum] <;> first | tauto | exact h.1 | exact h.2.1 | linarith [h.1, h.2.1]
+  fin_cases i <;> simp [deficitSpectrum] <;> first | tauto | exact h.1 | exact h.2.1
 
 theorem deficitSpectrum_trace {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :
     ∑ i, deficitSigns i * deficitSpectrum x y z i = 0 := by
@@ -310,7 +310,7 @@ theorem scalarDeficit_superadd {x y z x' y' z' : ℝ}
   rw [scalarDeficit_perspective hxp hy hz,
     scalarDeficit_perspective hxp' hy' hz',
     scalarDeficit_perspective hs (add_nonneg hy hy') (add_nonneg hz hz')]
-  convert hm using 1; first | rfl | field_simp
+  convert hm using 1; field_simp
 
 theorem scalarDeficit_sum_le {ι : Type u_2} (s : Finset ι) (x y z : ι → ℝ)
     (hx : ∀ i ∈ s, 0 ≤ x i) (hy : ∀ i ∈ s, 0 ≤ y i) (hz : ∀ i ∈ s, 0 ≤ z i) :

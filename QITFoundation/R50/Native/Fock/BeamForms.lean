@@ -1372,9 +1372,9 @@ theorem gain_inverse_apply (j : Fin n) (u : Bool) (x : FockSpace n) :
     inverseWeight 2 (gain j u x)=
       if u then creationSandwich 0 3 (by omega) j x else sandwich 0 3 (by omega) j x := by
   cases u
-  · rw [if_neg Bool.false_ne_true]
+  · rw [ite_eq_right Bool.false_ne_true]
     exact congrArg (fun T : FockSpace n →L[ℂ] FockSpace n => T x) (sandwich_factor 2 3 (by omega) j).symm
-  · rw [if_pos rfl]
+  · rw [ite_eq_left rfl]
     exact congrArg (fun T : FockSpace n →L[ℂ] FockSpace n => T x) (creationSandwich_factor 2 3 (by omega) j).symm
 
 theorem inverse_two_one (x : FockSpace n) : inverseWeight 2 (inverseWeight 1 x)=inverseWeight 3 x :=

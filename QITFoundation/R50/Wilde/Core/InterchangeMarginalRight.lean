@@ -61,15 +61,13 @@ theorem partialTraceLeft_tensorTensorTensorComm_conj_map
       = TensorProduct.map (LinearMap.partialTraceLeft bE Pl)
           (LinearMap.partialTraceLeft bG Ql) := by
   obtain ⟨X, rfl⟩ := (homTensorHomEquiv 𝕜 E F E F).surjective Pl
-  induction X using TensorProduct.induction_on with
-  | zero => simp [← LinearMap.partialTraceLeftLM_apply]
+  induction X using TensorProduct.inductionOn with
   | add X₁ X₂ h₁ h₂ =>
       simp only [map_add, TensorProduct.map_add_left, ← LinearMap.partialTraceLeftLM_apply] at *
       rw [h₁, h₂]
   | tmul a b =>
       obtain ⟨Y, rfl⟩ := (homTensorHomEquiv 𝕜 G H G H).surjective Ql
-      induction Y using TensorProduct.induction_on with
-      | zero => simp [← LinearMap.partialTraceLeftLM_apply]
+      induction Y using TensorProduct.inductionOn with
       | add Y₁ Y₂ h₁ h₂ =>
           simp only [map_add, TensorProduct.map_add_right, ← LinearMap.partialTraceLeftLM_apply]
             at *

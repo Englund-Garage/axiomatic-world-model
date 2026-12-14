@@ -13,7 +13,7 @@ import QITFoundation.R50.Mathlib.Data.ENNReal.Basic
 import AxQM.Concrete.Pauli
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.LinearAlgebra.Matrix.Hermitian
-import Mathlib.Data.Complex.Basic
+import Mathlib.Basic.Complex.Basic
 import AxQM.Concrete.Rotation
 import QITFoundation.R50.Mathlib.Algebra.Algebra.Defs
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
@@ -185,7 +185,7 @@ theorem tmul_id_pauliZ_evolvePure_bellState :
   change (Evolution.tmul Evolution.id pauliZGate).op (bellBasisVec 0 0) = bellBasisVec 1 0
   dsimp only [bellBasisVec, PureState.tmul]
   simp only [ContinuousLinearMap.map_smul, ContinuousLinearMap.map_add,
-    Evolution.tmul_op_tmul, Evolution.id_op, ContinuousLinearMap.one_apply, pauliZGate_op_apply_qubitBasis,
+    Evolution.tmul_op_tmul, Evolution.id_op, one_apply_eq_self, pauliZGate_op_apply_qubitBasis,
     Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_one_smul, Fin.zero_add,
     TensorProduct.tmul_neg]
 

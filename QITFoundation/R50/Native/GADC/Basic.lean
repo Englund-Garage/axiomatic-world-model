@@ -136,7 +136,7 @@ theorem kraus_completeness (γ ν : ℝ) (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) (h�
       Fin.zero_eta, Fin.mk_one, Fin.isValue, map_zero, map_mul, Matrix.cons_val_two,
       Matrix.cons_val_three, Matrix.tail_cons, mul_zero, zero_mul, add_zero, zero_add,
       Matrix.one_apply_eq, Matrix.one_apply_ne, ne_eq, Fin.reduceEq, not_false_eq_true] <;>
-    ring_nf <;> (try simp only [s1, s2, s3, s4]) <;> ring
+    ring_nf <;> simp only [s1, s2, s3, s4] <;> ring
 
 /-! ## channel structure -/
 
@@ -175,7 +175,7 @@ theorem gadcState_op_eq_kraus (γ ν : ℝ) (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) 
       Complex.conj_ofReal, Complex.conj_I, hγ', hγν, Complex.ofReal_mul, Fin.zero_eta, Fin.mk_one,
       Fin.isValue, map_zero, map_one, map_neg, map_mul, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.tail_cons, mul_zero, zero_mul, mul_one,
       add_zero, zero_add] <;>
-    ring_nf <;> (try simp only [Complex.I_sq, Complex.I_pow_four]) <;> (try ring_nf)
+    ring_nf <;> simp only [Complex.I_sq, Complex.I_pow_four] <;> ring_nf
 
 
 /-- `𝒜_{γ,ν}` is a channel (CPTP restriction). -/

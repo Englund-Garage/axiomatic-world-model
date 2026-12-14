@@ -95,8 +95,7 @@ theorem eq_congr_interchange_of_forall_tmul {N : State A → State A} {M : State
         = (congrHomOf (QSystem.Iso.interchange A A B B)
           ∘ₗ mapLRightHom (ΦMB (σ₁.tmul σ₂).op) ∘ₗ ΦNA) := by
       refine superoperator_ext_of_forall_tmul' (fun ρ₁ ρ₂ => ?_)
-      simp only [LinearMap.coe_comp, Function.comp_apply, mapLRightHom, LinearMap.coe_mk,
-        AddHom.coe_mk]
+      simp only [LinearMap.coe_comp, mapLRightHom]
       refine (bridge (ρ₁.tmul ρ₂) (σ₁.tmul σ₂)).mpr ?_
       rw [State.congr_interchange_tmul_tmul, hNMRprod, hNMprod, hNAprod, hMBprod,
         State.congr_interchange_tmul_tmul]
@@ -107,13 +106,11 @@ theorem eq_congr_interchange_of_forall_tmul {N : State A → State A} {M : State
   have key2 : (ΦNMR ∘ₗ congrHomOf (QSystem.Iso.interchange A A B B) ∘ₗ mapLLeftHom φ.op)
       = (congrHomOf (QSystem.Iso.interchange A A B B) ∘ₗ mapLLeftHom (NA φ).op ∘ₗ ΦMB) := by
     refine superoperator_ext_of_forall_tmul' (fun σ₁ σ₂ => ?_)
-    simp only [LinearMap.coe_comp, Function.comp_apply, mapLLeftHom, LinearMap.coe_mk,
-      AddHom.coe_mk]
+    simp only [LinearMap.coe_comp, mapLLeftHom]
     rw [hΦNA]
     refine (bridge φ (σ₁.tmul σ₂)).mpr (stage1 σ₁ σ₂ φ)
   have h := congrArg (fun L => L ψ.op) key2
-  simp only [LinearMap.coe_comp, Function.comp_apply, mapLLeftHom, LinearMap.coe_mk,
-    AddHom.coe_mk] at h
+  simp only [LinearMap.coe_comp, Function.comp_apply, mapLLeftHom] at h
   rw [hΦNA] at h
   exact h
 

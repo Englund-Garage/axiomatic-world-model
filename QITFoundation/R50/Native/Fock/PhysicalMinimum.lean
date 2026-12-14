@@ -122,8 +122,8 @@ theorem weightedConditional_root_form (η : ℝ) (hη : η ∈ Set.Icc 0 1)
     ENNReal.ofReal (inner ℂ x (weightedConditional η hη (weightedRoot 2 σ hm) B x)).re=
       ∑' eb, Q (firstKraus η hη σ eb (inverseWeight 2 x)) := by
   rw [weightedConditional_form η hη _ (weightedRoot_summable 2 σ hm) B hB Q hQ]
-  simp only [inverse_weightedRoot,firstKraus_apply,ENNReal.tsum_prod']
-  exact ENNReal.tsum_comm
+  simp only [inverse_weightedRoot,firstKraus_apply,tsum_prod']
+  exact tsum_comm
 
 theorem weightedConditionalRight_root_form (η : ℝ) (hη : η ∈ Set.Icc 0 1)
     (σ : FState n) (hm : FiniteMoment 4 σ)
@@ -133,8 +133,8 @@ theorem weightedConditionalRight_root_form (η : ℝ) (hη : η ∈ Set.Icc 0 1)
     ENNReal.ofReal (inner ℂ x (weightedConditionalRight η hη (weightedRoot 2 σ hm) B x)).re=
       ∑' eb, Q (secondKraus η hη σ eb (inverseWeight 2 x)) := by
   rw [weightedConditionalRight_form η hη _ (weightedRoot_summable 2 σ hm) B hB Q hQ]
-  simp only [inverse_weightedRoot,secondKraus_apply,ENNReal.tsum_prod']
-  exact ENNReal.tsum_comm
+  simp only [inverse_weightedRoot,secondKraus_apply,tsum_prod']
+  exact tsum_comm
 
 namespace GibbsData
 variable {k : ℝ} {ρ : FState n} (G : GibbsData n k ρ)
@@ -234,10 +234,10 @@ theorem weightedConditional_twopass_form (η θ : ℝ) (hη : η ∈ Set.Icc 0 1
     (fun z => ∑' e, Q (firstKraus θ hθ τD e z))
     (weightedConditional_root_form θ hθ τD hD B hB Q hQ)]
   simp only [composeKraus,ContinuousLinearMap.comp_apply]
-  rw [ENNReal.tsum_prod' (f := fun ij :
+  rw [tsum_prod' (f := fun ij :
     (Occ n × Occ n) × (Occ n × Occ n) =>
       Q (firstKraus θ hθ τD ij.1 (firstKraus η hη σ ij.2 (inverseWeight 2 x))))]
-  exact ENNReal.tsum_comm
+  exact tsum_comm
 
 theorem weightedConditionalRight_twopass_form (η θ : ℝ) (hη : η ∈ Set.Icc 0 1) (hθ : θ ∈ Set.Icc 0 1)
     (σ τD : FState n) (hσ : FiniteMoment 4 σ) (hD : FiniteMoment 4 τD)
@@ -252,10 +252,10 @@ theorem weightedConditionalRight_twopass_form (η θ : ℝ) (hη : η ∈ Set.Ic
     (fun z => ∑' e, Q (firstKraus θ hθ τD e z))
     (weightedConditional_root_form θ hθ τD hD B hB Q hQ)]
   simp only [composeKraus,ContinuousLinearMap.comp_apply]
-  rw [ENNReal.tsum_prod' (f := fun ij :
+  rw [tsum_prod' (f := fun ij :
     (Occ n × Occ n) × (Occ n × Occ n) =>
       Q (firstKraus θ hθ τD ij.1 (secondKraus η hη σ ij.2 (inverseWeight 2 x))))]
-  exact ENNReal.tsum_comm
+  exact tsum_comm
 
 theorem spectral_physical_twopass_identification {J : Type*}
     (η θ : ℝ) (hη : η ∈ Set.Icc 0 1) (hθ : θ ∈ Set.Icc 0 1)

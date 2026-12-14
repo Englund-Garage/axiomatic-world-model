@@ -83,7 +83,7 @@ omit [FiniteDimensional ℂ H] [CompleteSpace H] in
 /-- `R_y(θ) |0⟩ = cos(θ/2) |0⟩ + sin(θ/2) |1⟩`. -/
 theorem qubitRotY_apply_zero (θ : ℝ) :
     qubitRotY b θ (b 0) = (Real.cos (θ / 2) : ℂ) • b 0 + (Real.sin (θ / 2) : ℂ) • b 1 := by
-  simp [qubitRotY, qubitRotYGen_apply_zero]
+  simp [qubitRotY]
 
 omit [FiniteDimensional ℂ H] [CompleteSpace H] in
 /-- `R_y(θ) |1⟩ = cos(θ/2) |1⟩ - sin(θ/2) |0⟩`. -/
@@ -112,8 +112,7 @@ theorem qubitProj_comp_qubitProj (i j : Fin 2) :
 omit [FiniteDimensional ℂ H] [CompleteSpace H] in
 /-- The bit flip is an involution: `X X = I`. -/
 theorem qubitFlip_comp_qubitFlip : qubitFlip b ∘ₗ qubitFlip b = LinearMap.id := by
-  refine b.toBasis.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
-    simp [qubitFlip_apply_zero, qubitFlip_apply_one]
+  refine b.toBasis.ext (Fin.forall_fin_two.2 ⟨by simp, by simp⟩)
 
 set_option linter.unusedSectionVars false in
 /-- The computational projectors are self-adjoint: `Pᵢ† = Pᵢ`. -/
@@ -195,9 +194,10 @@ theorem ampDampCRy_apply_basis_tmul_zero (θ : ℝ) :
     ampDampCRy b θ (b 0 ⊗ₜ[ℂ] b 0) = b 0 ⊗ₜ[ℂ] b 0 ∧
       ampDampCRy b θ (b 1 ⊗ₜ[ℂ] b 0)
         = (Real.cos (θ / 2) : ℂ) • (b 1 ⊗ₜ[ℂ] b 0) + (Real.sin (θ / 2) : ℂ) • (b 1 ⊗ₜ[ℂ] b 1) := by
-  refine ⟨?_, ?_⟩ <;>
-    simp [ampDampCRy, qubitProj_apply, b.inner_eq_ite, qubitRotY_apply_zero,
-      TensorProduct.tmul_add, TensorProduct.tmul_smul]
+  refine ⟨by simp [ampDampCRy, qubitProj_apply, b.inner_eq_ite,
+        TensorProduct.tmul_add, TensorProduct.tmul_smul],
+    by simp [ampDampCRy, qubitProj_apply, b.inner_eq_ite,
+        TensorProduct.tmul_add, TensorProduct.tmul_smul]⟩
 
 omit [FiniteDimensional ℂ H] [CompleteSpace H] in
 /-- The CNOT on the three product basis states the circuit reaches:
@@ -206,8 +206,9 @@ theorem ampDampCNOT_apply_basis :
     ampDampCNOT b (b 0 ⊗ₜ[ℂ] b 0) = b 0 ⊗ₜ[ℂ] b 0 ∧
       ampDampCNOT b (b 1 ⊗ₜ[ℂ] b 0) = b 1 ⊗ₜ[ℂ] b 0 ∧
       ampDampCNOT b (b 1 ⊗ₜ[ℂ] b 1) = b 0 ⊗ₜ[ℂ] b 1 := by
-  refine ⟨?_, ?_, ?_⟩ <;>
-    simp [ampDampCNOT, qubitProj_apply, b.inner_eq_ite, qubitFlip_apply_zero, qubitFlip_apply_one]
+  refine ⟨by simp [ampDampCNOT, qubitProj_apply, b.inner_eq_ite],
+    by simp [ampDampCNOT, qubitProj_apply, b.inner_eq_ite],
+    by simp [ampDampCNOT, qubitProj_apply, b.inner_eq_ite]⟩
 
 end R50Aux
 
