@@ -47,6 +47,7 @@ variable {E F : Type*}
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] [CompleteSpace F]
   {ιE ιF κE κF : Type*} [Fintype ιE] [Fintype ιF] [Fintype κE] [Fintype κF]
 
+omit [CompleteSpace E] [CompleteSpace F] in
 theorem apply_tmul_eq_zero_of_left
     (b : OrthonormalBasis ιF ℂ F) {ρ : (E ⊗[ℂ] F) →L[ℂ] (E ⊗[ℂ] F)} {ρE : E →L[ℂ] E}
     (hρ : 0 ≤ ρ)
@@ -66,6 +67,7 @@ theorem apply_tmul_eq_zero_of_left
   rw [hy, TensorProduct.tmul_sum]
   simp only [map_sum, TensorProduct.tmul_smul, map_smul, hzero, smul_zero, Finset.sum_const_zero]
 
+omit [CompleteSpace E] [CompleteSpace F] in
 theorem apply_tmul_eq_zero_of_right
     (b : OrthonormalBasis ιE ℂ E) {ρ : (E ⊗[ℂ] F) →L[ℂ] (E ⊗[ℂ] F)} {ρF : F →L[ℂ] F}
     (hρ : 0 ≤ ρ)
@@ -86,6 +88,7 @@ theorem apply_tmul_eq_zero_of_right
   refine Finset.sum_eq_zero fun k _ => ?_
   rw [← TensorProduct.smul_tmul', map_smul, hzero k, smul_zero]
 
+omit [CompleteSpace E] [CompleteSpace F] in
 theorem hasSupportLE_mapL_of_eigenbases
     (bE : OrthonormalBasis ιE ℂ E) (bF : OrthonormalBasis ιF ℂ F)
     (cE : OrthonormalBasis κE ℂ E) (cF : OrthonormalBasis κF ℂ F)

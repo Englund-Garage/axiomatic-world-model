@@ -258,8 +258,8 @@ theorem basisMoment_smul_coeff (b : HilbertBasis I ℂ E) (w : I → ℝ≥0∞)
 
 theorem basisMoment_add_le (b : HilbertBasis I ℂ E) (w : I → ℝ≥0∞) (x y : E) :
     basisMoment b w (x+y) ≤ 2*basisMoment b w x+2*basisMoment b w y := by
-  simp only [basisMoment, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
+  simp only [basisMoment, ← ENNReal.tsum_mul_left, ← tsum_add]
+  apply tsum_le_tsum
   intro i
   have hn : ‖inner ℂ (b i) (x+y)‖^2 ≤
       2*‖inner ℂ (b i) x‖^2+2*‖inner ℂ (b i) y‖^2 := by
@@ -310,7 +310,7 @@ theorem eigenvector_moment_finite (b : HilbertBasis I ℂ E) (w : I → ℝ≥0�
     (hm : basisExpectation b w (TraceEnsemble.operator (TraceEnsemble.diagonalVector c p)) < ⊤)
     (j : J) : basisMoment b w (c j) < ⊤ := by
   rw [basisExpectation_diagonal b w c p (fun j => (hp j).le) hs] at hm
-  have hj := (ENNReal.le_tsum j).trans_lt hm
+  have hj := (le_tsum _ j).trans_lt hm
   by_contra hn
   have he : basisMoment b w (c j) = ⊤ := top_le_iff.mp (not_lt.mp hn)
   rw [he] at hj
@@ -481,14 +481,14 @@ omit [DecidableEq I] in
     exact ENNReal.inv_lt_top.mpr (ENNReal.ofReal_pos.mpr (partition_pos p hp hs M hM))
   have htail : (∑' j, ENNReal.ofReal (p (Sum.inr j))*basisMoment a w (b (Sum.inr j))) < ⊤ := by
     rw [basisExpectation_diagonal a w b p (fun j => (hp j).le) hs.summable] at hm
-    exact (ENNReal.tsum_comp_le_tsum_of_injective Sum.inr_injective _).trans_lt hm
+    exact (tsum_comp_le_tsum_of_injective Sum.inr_injective _).trans_lt hm
   have hh : HasSum (fun j : I ⊕ J => ENNReal.ofReal (weights p M hM j)*
       basisMoment a w (basis b hM.eigenvectorBasis j))
       ((∑ i, ENNReal.ofReal (weights p M hM (Sum.inl i))*
           basisMoment a w (basis b hM.eigenvectorBasis (Sum.inl i)))+
         ∑' j, ENNReal.ofReal (weights p M hM (Sum.inr j))*
           basisMoment a w (basis b hM.eigenvectorBasis (Sum.inr j))) :=
-    HasSum.sum (hasSum_fintype _) ENNReal.summable.hasSum
+    HasSum.sum (hasSum_fintype _) CompleteLattice.summable.hasSum
   rw [hh.tsum_eq]
   apply ENNReal.add_lt_top.mpr
   constructor
@@ -1136,8 +1136,7 @@ theorem log_partition_expansion (τ : A →L[ℝ] ℝ)
       (τ ((∫ s in (0:ℝ)..1, exp ((1-s) • a)*z*exp (s • a))*z) -
         (τ (exp a*z))^2) 0 := by
     convert hd using 1
-    first | rfl |
-      simp only [M, zero_smul, add_zero, hP0, mul_one, div_one, pow_two]
+    simp only [M, zero_smul, add_zero, hP0, mul_one, div_one, pow_two]
   have hh := quadratic_expansion hlog hd'
   simpa only [P, M, zero_smul, add_zero, hn, Real.log_one, sub_zero, div_one] using hh
 
@@ -1194,8 +1193,7 @@ theorem relative_partition_expansion (τ : A →L[ℝ] ℝ)
   have hd := (hasDerivAt_trace_exp_mul τ a z 0).div (hP 0) (by simp [hP0])
   have hd' : HasDerivAt (fun t => M t/P t) d 0 := by
     convert hd using 1
-    first | rfl |
-      simp only [d, M, zero_smul, add_zero, hP0, mul_one, div_one, pow_two]
+    simp only [d, M, zero_smul, add_zero, hP0, mul_one, div_one, pow_two]
   have he : (fun t => M t/P t-M 0-d*t) =o[𝓝 (0:ℝ)] (fun t => t) := by
     simpa only [hP0, div_one, sub_zero, smul_eq_mul, mul_comm d] using hd'.isLittleO
   have he2 : (fun t => (M t/P t-M 0-d*t)*t) =o[𝓝 (0:ℝ)] (fun t => t^2) := by

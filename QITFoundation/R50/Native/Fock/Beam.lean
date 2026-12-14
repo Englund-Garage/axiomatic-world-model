@@ -100,10 +100,10 @@ def derivB (c s : ℝ) : Derivation ℝ Poly Poly := s • pderiv 0 + c • pder
 
 @[simp] theorem derivA_creatorA {c s : ℝ} (h : c^2+s^2=1) :
     derivA c s (creatorA c s) = 1 := by
-  simp only [derivA, creatorA, Derivation.sub_apply, Derivation.smul_apply, map_sub,
+  simp only [derivA, creatorA, sub_apply, smul_apply, map_sub,
     Derivation.map_smul, pderiv_X_self, pderiv_X_of_ne (by decide : (1:Fin 2)≠0),
     pderiv_X_of_ne (by decide : (0:Fin 2)≠1), smul_zero, sub_zero, zero_sub,
-    smul_neg, smul_smul, sub_neg_eq_add, ← add_smul]
+    smul_smul, sub_neg_eq_add, ← add_smul]
   rw [← pow_two, ← pow_two, h, one_smul]
 
 @[simp] theorem derivA_creatorB (c s : ℝ) : derivA c s (creatorB c s) = 0 := by
@@ -114,7 +114,7 @@ def derivB (c s : ℝ) : Derivation ℝ Poly Poly := s • pderiv 0 + c • pder
 
 @[simp] theorem derivB_creatorB {c s : ℝ} (h : c^2+s^2=1) :
     derivB c s (creatorB c s) = 1 := by
-  simp only [derivB, creatorB, Derivation.add_apply, Derivation.smul_apply, map_add,
+  simp only [derivB, creatorB, add_apply, smul_apply, map_add,
     Derivation.map_smul, pderiv_X_self, pderiv_X_of_ne (by decide : (1:Fin 2)≠0),
     pderiv_X_of_ne (by decide : (0:Fin 2)≠1), smul_zero, add_zero, zero_add,
     smul_smul, ← add_smul]

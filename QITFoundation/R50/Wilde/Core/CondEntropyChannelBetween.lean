@@ -23,8 +23,8 @@ variable {A B D : QSystem}
 /-- States on both systems force the between-systems Kraus index to be nonempty. -/
 theorem kraus_nonempty_of_states {S T : QSystem} (ρ : State S) (σ : State T) :
     Nonempty (Wilde.Core.Coding.krausIdxBetween S T) := by
-  haveI := ρ.nontrivial_space
-  haveI := σ.nontrivial_space
+  have := ρ.nontrivial_space
+  have := σ.nontrivial_space
   refine ⟨⟨0, ?_⟩⟩
   have h1 : 0 < Module.finrank ℂ S.space := Module.finrank_pos
   have h2 : 0 < Module.finrank ℂ T.space := Module.finrank_pos
@@ -46,7 +46,7 @@ theorem reducedLeft_channelOnConditioner (g : State B → State D) (hg : IsChann
 theorem condEntropy_le_channelOnConditioner
     (g : State B → State D) (hg : IsChannelTo g) (χ : State (A ⊗ B)) :
     χ.condVonNeumannEntropy ≤ (channelOnConditioner g hg χ).condVonNeumannEntropy := by
-  haveI := kraus_nonempty_of_states χ (channelOnConditioner g hg χ)
+  have := kraus_nonempty_of_states χ (channelOnConditioner g hg χ)
   have hI := vonNeumannMutualInfo_tensorChannelOf_le
     (id : State A → State A) (isChannelTo_of_isChannel isChannel_id) g hg χ
   have hL := reducedLeft_channelOnConditioner g hg χ

@@ -37,7 +37,7 @@ namespace QSystem
 
 /-- A finite-dimensional state space is complete (a Hilbert space). -/
 instance instCompleteSpaceSpace (S : QSystem) : CompleteSpace S.space :=
-  FiniteDimensional.complete ℂ S.space
+  FiniteDimensional.completeSpace ℂ S.space
 
 end QSystem
 

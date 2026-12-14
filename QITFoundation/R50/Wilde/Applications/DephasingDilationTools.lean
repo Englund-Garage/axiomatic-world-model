@@ -63,8 +63,6 @@ theorem partialTraceLeftQ_stinespringIsometryOf_conj_of_diagonal
   rw [stinespringIsometryOf_eq_leftDilation_of_diagonal bS bE A a hA]
   apply ContinuousLinearMap.coe_injective
   rw [Wilde.Core.partialTraceLeftQ_coe]
-  simp only [ContinuousLinearMap.coe_comp, ContinuousLinearMap.adjoint_toLinearMap,
-    LinearMap.coe_toContinuousLinearMap]
   refine (LinearMap.partialTraceLeft_conj_leftDilation bS
     (fun i => (rankOne ℂ (∑ k, a k i • bE k) (bS i)).toLinearMap)
     ρ.toLinearMap).trans ?_

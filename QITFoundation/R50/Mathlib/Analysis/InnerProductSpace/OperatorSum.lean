@@ -68,6 +68,7 @@ theorem gram_extension (f g : X →ₗ[ℂ] V) (h : ∀ x y, ⟪f x, f y⟫_ℂ 
   exact gr x
 
 variable {α ι : Type*} [Fintype α] [Fintype ι] [DecidableEq ι]
+omit [DecidableEq ι] in
 theorem family_gram_extension (e f : α → EuclideanSpace ℂ ι)
     (h : ∀ a b, ⟪e a, e b⟫_ℂ = ⟪f a, f b⟫_ℂ) :
     ∃ U : EuclideanSpace ℂ ι →ₗᵢ[ℂ] EuclideanSpace ℂ ι, ∀ a, U (f a) = e a := by

@@ -40,7 +40,7 @@ variable {A B : Type*}
 theorem sum_slice_moment (w : A → ℝ≥0∞) (z : H (A × B)) :
     (∑' b, vectorMoment w (slice z b)) = vectorMoment (fun ab : A × B => w ab.1) z := by
   simp only [vectorMoment, slice_apply]
-  rw [ENNReal.tsum_comm, ← ENNReal.tsum_prod]
+  rw [tsum_comm, ← tsum_prod]
 
 end TensorLp
 
@@ -74,23 +74,23 @@ theorem firstKraus_energy {n : ℕ} (η : ℝ) (hη : η ∈ Set.Icc 0 1) (σ : 
       energyMoment σ := by
     rw [← matrixMoment_ensemble (rootColumn_norm σ).summable, rootColumn_operator]
     rfl
-  simp only [firstKraus_apply, ENNReal.tsum_prod']
-  rw [ENNReal.tsum_comm]
+  simp only [firstKraus_apply, tsum_prod']
+  rw [tsum_comm]
   simp only [sum_slice_moment]
   calc
     _ ≤ ∑' b, vectorMoment (fun ab : Occ n × Occ n =>
         (photons ab.1 : ℝ≥0∞)+photons ab.2)
         (beamUnitary η hη (tensor x (rootColumn σ b))) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro b
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro ab
       exact mul_le_mul' le_self_add le_rfl
     _ = _ := by
       simp only [beam_total_moment]
       simp_rw [tensor_add_moment (fun k : Occ n => (photons k : ℝ≥0∞))
         (fun k : Occ n => (photons k : ℝ≥0∞))]
-      simp only [ENNReal.tsum_add,
+      simp only [tsum_add,
         ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, hn, he, mul_comm, one_mul]
 
 def secondKraus {n : ℕ} (η : ℝ) (hη : η ∈ Set.Icc 0 1) (ρ : FState n)
@@ -120,23 +120,23 @@ theorem secondKraus_energy {n : ℕ} (η : ℝ) (hη : η ∈ Set.Icc 0 1) (ρ :
       energyMoment ρ := by
     rw [← matrixMoment_ensemble (rootColumn_norm ρ).summable, rootColumn_operator]
     rfl
-  simp only [secondKraus_apply, ENNReal.tsum_prod']
-  rw [ENNReal.tsum_comm]
+  simp only [secondKraus_apply, tsum_prod']
+  rw [tsum_comm]
   simp only [sum_slice_moment]
   calc
     _ ≤ ∑' a, vectorMoment (fun ab : Occ n × Occ n =>
         (photons ab.1 : ℝ≥0∞)+photons ab.2)
         (beamUnitary η hη (tensor (rootColumn ρ a) x)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro a
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro ab
       exact mul_le_mul' le_self_add le_rfl
     _ = _ := by
       simp only [beam_total_moment]
       simp_rw [tensor_add_moment (fun k : Occ n => (photons k : ℝ≥0∞))
         (fun k : Occ n => (photons k : ℝ≥0∞))]
-      simp only [ENNReal.tsum_add,
+      simp only [tsum_add,
         ENNReal.tsum_mul_right, hn, he, one_mul, add_comm]
 
 def composeKraus {n : ℕ} {I J : Type*} (U : I → FockSpace n →L[ℂ] FockSpace n)
@@ -171,12 +171,12 @@ theorem composeKraus_energy {n : ℕ} {I J : Type*} (U : I → FockSpace n →L[
   have hn : (∑' j, ENNReal.ofReal (‖V j x‖^2)) = ENNReal.ofReal (‖x‖^2) := by
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => sq_nonneg _) (hV x).summable, (hV x).tsum_eq]
   change (∑' ij : I × J, vectorMoment _ (U ij.1 (V ij.2 x))) ≤ _
-  rw [ENNReal.tsum_prod', ENNReal.tsum_comm]
+  rw [tsum_prod', tsum_comm]
   calc
     _ ≤ ∑' j, (vectorMoment (fun k => (photons k : ℝ≥0∞)) (V j x)+EU*ENNReal.ofReal (‖V j x‖^2)) :=
-      ENNReal.tsum_le_tsum (fun j => hEU (V j x))
+      tsum_le_tsum (fun j => hEU (V j x))
     _ = (∑' j, vectorMoment (fun k => (photons k : ℝ≥0∞)) (V j x))+EU*ENNReal.ofReal (‖x‖^2) := by
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, hn]
+      rw [tsum_add, ENNReal.tsum_mul_left, hn]
     _ ≤ _ := by
       have hh := add_le_add_right (hEV x) (EU*ENNReal.ofReal (‖x‖^2))
       simpa only [add_mul, add_assoc, add_left_comm, add_comm] using hh

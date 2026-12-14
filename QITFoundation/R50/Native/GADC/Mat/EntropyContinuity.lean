@@ -190,6 +190,7 @@ theorem mass_sub (A B : Matrix ι κ ℂ) :
   rw [← frobVector_sub,frobVector_norm,frobVector_norm,frobVector_norm] at h
   linarith
 
+omit [Fintype ι] in
 theorem gram_posSemidef (A : Matrix ι κ ℂ) : (gram A).PosSemidef :=
   Matrix.posSemidef_self_mul_conjTranspose A
 

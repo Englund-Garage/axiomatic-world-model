@@ -78,6 +78,7 @@ theorem isPositive_norm_smul_one_add {H : E →L[ℂ] E} (h : IsSelfAdjoint H) :
 variable [FiniteDimensional ℂ E]
 
 -- provenance: Wilde §4.1 eq. (4.20) (maximally mixed state `π = I/d`).
+omit [CompleteSpace E] in
 /-- **Step 1: the identity is in the span of the density operators**, as `d • (d⁻¹ • 1)` with
 `d⁻¹ • 1` the maximally mixed state. -/
 theorem one_mem_densitySpan [Nontrivial E] :
@@ -92,6 +93,7 @@ theorem one_mem_densitySpan [Nontrivial E] :
   rwa [smul_smul, mul_inv_cancel₀ hne, one_smul] at h2
 
 -- provenance: N&C §2.4.2 Thm 2.5 (positive + unit trace = density operator); Wilde Def 4.1.3.
+omit [CompleteSpace E] in
 /-- **Step 2: every positive operator is in the span of the density operators.** The shift
 `P + 1` has trace `tr P + d` with positive real part, so `(tr (P + 1))⁻¹ • (P + 1)` is a density
 operator, and `P = (P + 1) - 1`. -/

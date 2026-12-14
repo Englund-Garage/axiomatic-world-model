@@ -47,7 +47,7 @@ theorem isDegradable_tensor {N : State A → State A} (hNd : IsDegradable N)
 
 /-- Every presented tensor power of a degradable channel is degradable. -/
 theorem isDegradable_iterTensor {A : QSystem.{u}} {N : State A → State A} (hNd : IsDegradable N)
-    (Nn : ∀ n : ℕ, State (iterSystem.{u, u} A n) → State (iterSystem.{u, u} A n))
+    (Nn : ∀ n : ℕ, State (iterSystem.{u} A n) → State (iterSystem.{u} A n))
     (hN0 : Nn 0 = N) (hNn : ∀ n, IsTensorChannel N (Nn n) (Nn (n + 1))) (n : ℕ) :
     IsDegradable (Nn n) := by
   induction n with
@@ -56,7 +56,7 @@ theorem isDegradable_iterTensor {A : QSystem.{u}} {N : State A → State A} (hNd
 
 /-- Every level of a presented tensor-power tower is a channel. -/
 theorem isChannel_iterTensor {A : QSystem.{u}} {N : State A → State A} (hN : IsChannel N)
-    (Nn : ∀ n : ℕ, State (iterSystem.{u, u} A n) → State (iterSystem.{u, u} A n))
+    (Nn : ∀ n : ℕ, State (iterSystem.{u} A n) → State (iterSystem.{u} A n))
     (hN0 : Nn 0 = N) (hNn : ∀ n, IsTensorChannel N (Nn n) (Nn (n + 1))) (n : ℕ) :
     IsChannel (Nn n) := by
   cases n with

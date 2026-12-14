@@ -35,6 +35,7 @@ private theorem mul_negMulLog_div (a m : ℝ) (hm : m ≠ 0) :
       = (m * m⁻¹) * (Real.negMulLog a + a * Real.log m) := by ring
   rw [h, mul_inv_cancel₀ hm, one_mul]
 
+omit [DecidableEq ι] in
 /-- The chain-rule identity on one nonnegative fibre, including zero mass. -/
 private theorem mul_entropy_div_sum (f : ι → ℝ) (hf : ∀ x, 0 ≤ f x) :
     (∑ x, f x) * Real.entropy (fun x => f x / ∑ x, f x)
@@ -51,6 +52,7 @@ private theorem mul_entropy_div_sum (f : ι → ℝ) (hf : ∀ x, 0 ≤ f x) :
       ← Finset.sum_mul, Real.negMulLog]
     ring
 
+omit [DecidableEq ι] [DecidableEq κ] in
 /-- Chain rule: `H(X|Y) = H(X,Y) - H(Y)`. -/
 theorem condEntropy_eq_sub (p : ι × κ → ℝ) (hp : ∀ q, 0 ≤ p q) :
     condEntropy p = Real.entropy p - Real.entropy (marginalSnd p) := by

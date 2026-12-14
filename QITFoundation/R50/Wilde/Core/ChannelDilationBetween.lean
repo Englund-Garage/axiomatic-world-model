@@ -48,8 +48,7 @@ theorem adjoint_stinespringIsometryOf_comp_self (b : OrthonormalBasis κ ℂ Env
     {A : κ → S.space →L[ℂ] T.space} (hA : ∑ i, adjoint (A i) ∘L A i = 1) :
     adjoint (stinespringIsometryOf b A) ∘L stinespringIsometryOf b A = 1 := by
   apply ContinuousLinearMap.coe_injective
-  simp only [ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.adjoint_toLinearMap,
-    stinespringIsometryOf, LinearMap.coe_toContinuousLinearMap]
+  simp only [ContinuousLinearMap.toLinearMap_comp, stinespringIsometryOf]
   refine (LinearMap.adjoint_krausDilation_comp_self_eq_id _ _
     (ContinuousLinearMap.sum_adjoint_comp_toLinearMap_eq_id A hA)).trans ?_
   rfl

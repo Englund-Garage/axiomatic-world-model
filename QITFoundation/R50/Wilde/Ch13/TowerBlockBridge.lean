@@ -38,7 +38,7 @@ variable {S : QSystem.{u}}
 
 /-- Identify the tower with the `(n+1)`-fold block, placing the head on the last wire. -/
 noncomputable def towerIso (S : QSystem.{u}) :
-    (n : ℕ) → (iterSystem.{u, u} S n ≃ₛ S ^⊗ₛ (n + 1))
+    (n : ℕ) → (iterSystem.{u} S n ≃ₛ S ^⊗ₛ (n + 1))
   | 0 => QSystem.tensorPowOne S
   | n + 1 =>
       (((QSystem.Iso.refl S).tmul (towerIso S n)).trans
@@ -48,7 +48,7 @@ noncomputable def towerIso (S : QSystem.{u}) :
 
 /-- The memoryless block channel read on the tower register. -/
 noncomputable def towerBlockChannel (E : State S → State S) (hE : IsChannel E) (n : ℕ) :
-    State (iterSystem.{u, u} S n) → State (iterSystem.{u, u} S n) :=
+    State (iterSystem.{u} S n) → State (iterSystem.{u} S n) :=
   fun ρ => (blockChannel E hE (n + 1) (ρ.congr (towerIso S n))).congr (towerIso S n).symm
 
 /-- Transport preserves the channel property at every tower level. -/
@@ -70,7 +70,7 @@ theorem towerBlockChannel_zero {E : State S → State S} (hE : IsChannel E) :
 theorem isTensorChannel_towerBlockChannel {E : State S → State S} (hE : IsChannel E) (n : ℕ) :
     IsTensorChannel E (towerBlockChannel E hE n) (towerBlockChannel E hE (n + 1)) := by
   refine ⟨isChannel_towerBlockChannel hE (n + 1), fun ρ σ => ?_⟩
-  have hinj : ∀ x y : State (iterSystem.{u, u} S (n + 1)),
+  have hinj : ∀ x y : State (iterSystem.{u} S (n + 1)),
       State.congr (towerIso S (n + 1)) x = State.congr (towerIso S (n + 1)) y → x = y := by
     intro x y h
     have h2 := congrArg (fun z => State.congr (towerIso S (n + 1)).symm z) h

@@ -134,20 +134,14 @@ theorem partialTraceRight_eq_sum_adjoint (b : OrthonormalBasis ι 𝕜 F)
     partialTraceRight b f =
       ∑ j, LinearMap.adjoint ((TensorProduct.mk 𝕜 E F).flip (b j)) ∘ₗ f ∘ₗ
         (TensorProduct.mk 𝕜 E F).flip (b j) := by
-  first
-  | (simp only [adjoint_flip_mk, partialTraceRight_eq_sum, LinearMap.comp_assoc]; rfl)
-  | (rw [partialTraceRight_eq_sum]; refine Finset.sum_congr rfl fun j _ => ?_
-     simp only [adjoint_flip_mk, LinearMap.comp_assoc]; rfl)
+  simp only [adjoint_flip_mk, partialTraceRight_eq_sum, LinearMap.comp_assoc]; rfl
 
 theorem partialTraceLeft_eq_sum_adjoint (b : OrthonormalBasis ι 𝕜 E)
     (f : E ⊗[𝕜] F →ₗ[𝕜] E ⊗[𝕜] F) :
     partialTraceLeft b f =
       ∑ j, LinearMap.adjoint (TensorProduct.mk 𝕜 E F (b j)) ∘ₗ f ∘ₗ
         TensorProduct.mk 𝕜 E F (b j) := by
-  first
-  | (simp only [adjoint_mk, partialTraceLeft_eq_sum, LinearMap.comp_assoc]; rfl)
-  | (rw [partialTraceLeft_eq_sum]; refine Finset.sum_congr rfl fun j _ => ?_
-     simp only [adjoint_mk, LinearMap.comp_assoc]; rfl)
+  simp only [adjoint_mk, partialTraceLeft_eq_sum, LinearMap.comp_assoc]; rfl
 
 /-- The partial trace over the right factor preserves positivity. -/
 theorem IsPositive.partialTraceRight {f : E ⊗[𝕜] F →ₗ[𝕜] E ⊗[𝕜] F} (hf : f.IsPositive)

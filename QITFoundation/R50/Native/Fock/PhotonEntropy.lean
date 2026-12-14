@@ -1578,7 +1578,7 @@ theorem basisExpectation_ensemble (b : HilbertBasis I ℂ E) (w : I → ℝ≥0�
     have hs := TraceEnsemble.hasSum_quadratic hv (b i)
     rw [← hs.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun _ => sq_nonneg _) hs.summable]
   simp only [basisExpectation, he, ← ENNReal.tsum_mul_left, basisMoment]
-  exact ENNReal.tsum_comm
+  exact tsum_comm
 
 theorem basisExpectation_le_of_form_le (a : HilbertBasis J ℂ E) (b : HilbertBasis I ℂ E)
     (w : I → ℝ≥0∞) (v : J → ℝ≥0∞) {A B : ℝ≥0∞}
@@ -1596,8 +1596,8 @@ theorem basisExpectation_le_of_form_le (a : HilbertBasis J ℂ E) (b : HilbertBa
   rw [← he, basisExpectation_ensemble b w hu.summable, basisExpectation_ensemble a v hu.summable]
   calc
     _ ≤ ∑' j, (A*ENNReal.ofReal (‖u j‖^2)+B*basisMoment a v (u j)) :=
-      ENNReal.tsum_le_tsum (fun j => h (u j))
-    _ = _ := by rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, hn, mul_one]
+      tsum_le_tsum (fun j => h (u j))
+    _ = _ := by rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, hn, mul_one]
 
 end QuantumTrace
 
@@ -1690,9 +1690,9 @@ theorem sliceMoment_bound (a : HilbertBasis K ℂ E) (b : HilbertBasis J ℂ E)
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => sq_nonneg _) (hn x).summable, (hn x).tsum_eq]
   calc
     _ ≤ ∑' i, (A*ENNReal.ofReal (‖V i x‖^2)+B*basisMoment a v (V i x)) :=
-      ENNReal.tsum_le_tsum (fun i => hform (V i x))
+      tsum_le_tsum (fun i => hform (V i x))
     _ = A*ENNReal.ofReal (‖x‖^2)+B*(∑' i, basisMoment a v (V i x)) := by
-      rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, hN]
+      rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, hN]
     _ ≤ A*ENNReal.ofReal (‖x‖^2)+B*(basisMoment a v x+F*ENNReal.ofReal (‖x‖^2)) := by
       exact add_le_add le_rfl (mul_le_mul' le_rfl (he x))
     _ = _ := by ring
@@ -1715,7 +1715,7 @@ theorem sliceCoordinates_sum (b : HilbertBasis J ℂ E) (w : J → ℝ) (hw : �
     (∑' ij, ENNReal.ofReal (‖sliceCoordinates b w V S ij x‖^2)) =
       sliceMoment b (fun j => ENNReal.ofReal (w j)) V (S x) := by
   simp only [sliceCoordinates_square b w hw, ENNReal.ofReal_mul (hw _),
-    ENNReal.tsum_prod', sliceMoment, basisMoment]
+    tsum_prod', sliceMoment, basisMoment]
 
 theorem sliceMoment_bounded_representation (b : HilbertBasis J ℂ E) (w : J → ℝ)
     (hw : ∀ j, 0 ≤ w j) (V : I → E →L[ℂ] E) (S : E →L[ℂ] E) {C : ℝ} (hC : 0 ≤ C)
@@ -2003,8 +2003,8 @@ theorem sliceMoment_ensemble (b : HilbertBasis K ℂ E) (w : K → ℝ≥0∞)
     (∑' j, sliceMoment b w V (v j)) =
       basisExpectation b w (TraceEnsemble.operator (fun ij : I × J => V ij.1 (v ij.2))) := by
   rw [basisExpectation_ensemble b w hs]
-  simp only [sliceMoment, ENNReal.tsum_prod']
-  exact ENNReal.tsum_comm
+  simp only [sliceMoment, tsum_prod']
+  exact tsum_comm
 
 omit [CompleteSpace E] in
 theorem basisMoment_smul (b : HilbertBasis K ℂ E) (w : K → ℝ≥0∞) (x : E) (c : ℂ) :
@@ -2189,7 +2189,7 @@ theorem gibbs_slice_trace {n : ℕ} {J L K I : Type*}
     have hh := gibbsFactor_slice_form a w V hB hform hk.le (y j)
     simpa only [hy, diagonalVector, A] using hh
   simp_rw [hQ]
-  rw [ENNReal.tsum_add, ENNReal.tsum_add, ENNReal.tsum_mul_left,
+  rw [tsum_add, tsum_add, ENNReal.tsum_mul_left,
     ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, hSv, hNv,
     ← ENNReal.ofReal_tsum_of_nonneg (fun _ => sq_nonneg _) hyS, hnorm]
 

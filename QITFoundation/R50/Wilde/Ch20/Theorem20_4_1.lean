@@ -47,7 +47,7 @@ theorem kraus_completeness (H : HadamardPresentation N Nc) :
     rw [kraus, InnerProductSpace.adjoint_rankOne]
     ext z
     simp only [ContinuousLinearMap.comp_apply, InnerProductSpace.rankOne_apply,
-      inner_smul_right, smul_smul]
+      inner_smul_right]
     rw [inner_self_eq_norm_sq_to_K, H.unit]
     simp
   rw [Finset.sum_congr rfl fun i _ => hstep i]
@@ -76,7 +76,7 @@ theorem degrader_comp (H : HadamardPresentation N Nc) (ρ : State A) :
   rw [InnerProductSpace.adjoint_rankOne]
   ext z
   simp only [ContinuousLinearMap.comp_apply, InnerProductSpace.rankOne_apply,
-    ContinuousLinearMap.smul_apply, map_smul, inner_smul_right, smul_smul]
+    smul_apply, map_smul, smul_smul]
   rw [H.hdiag ρ i]
   ring_nf
 

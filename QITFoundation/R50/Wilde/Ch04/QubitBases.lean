@@ -57,7 +57,7 @@ theorem inner_qubitXVec (i j : Fin 2) :
     simp only [qubitXVec, Fin.isValue, pow_zero, pow_one, one_smul,
       neg_one_smul, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
       inner_neg_left, inner_neg_right, inner_qubitCompBasis, map_inv₀, Complex.conj_ofReal,
-      if_true, if_false] <;>
+      ite_true] <;>
     norm_num [mul_add, mul_sub, inv_sqrt_two_mul_self]
 
 theorem orthonormal_qubitXVec : Orthonormal ℂ qubitXVec :=

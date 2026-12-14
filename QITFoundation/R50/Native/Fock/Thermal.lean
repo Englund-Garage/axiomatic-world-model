@@ -118,7 +118,7 @@ theorem tsum_pi_prod_ennreal (n : ℕ) (w : Fin n → ℕ → ℝ≥0∞) :
   | succ n ih =>
     rw [← (Fin.consEquiv (fun _ : Fin (n + 1) => ℕ)).tsum_eq]
     simp only [Fin.consEquiv_apply, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
-    rw [ENNReal.tsum_prod']
+    rw [tsum_prod']
     simp only [ENNReal.tsum_mul_left, ih (fun j => w j.succ), ENNReal.tsum_mul_right]
 
 theorem hasSum_pi_prod {n : ℕ} (f : Fin n → ℕ → ℝ) (s : Fin n → ℝ)

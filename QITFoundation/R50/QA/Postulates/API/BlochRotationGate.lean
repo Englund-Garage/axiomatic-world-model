@@ -10,7 +10,7 @@ import QITFoundation.R50.Mathlib.Algebra.Group.Defs
 import AxQM.Concrete.Pauli
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.LinearAlgebra.Matrix.Hermitian
-import Mathlib.Data.Complex.Basic
+import Mathlib.Basic.Complex.Basic
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import AxQM.Postulates.API.Qubit

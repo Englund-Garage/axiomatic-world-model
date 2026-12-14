@@ -45,8 +45,8 @@ variable {ι₂ : Type*} [Finite ι₂] (N : ι ⊕ ι₂ → Type*)
 theorem R50Aux.inner_tmulEquivDep_symm (x y : ⨂[𝕜] i, N i) :
     inner 𝕜 ((tmulEquivDep 𝕜 N).symm x) ((tmulEquivDep 𝕜 N).symm y) = inner 𝕜 x y := by
   classical
-  letI := Fintype.ofFinite ι
-  letI := Fintype.ofFinite ι₂
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite ι₂
   apply R50Aux.inner_map_of_tprod (tmulEquivDep 𝕜 N).symm.toLinearMap _ x y
   intro a b
   simp only [LinearEquiv.coe_coe, tmulEquivDep_symm_apply, TensorProduct.inner_tmul,

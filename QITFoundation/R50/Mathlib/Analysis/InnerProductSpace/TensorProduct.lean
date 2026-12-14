@@ -22,7 +22,7 @@ theorem mapL_toLinearMap [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
 
 local instance r50TensorComplete [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 G] :
     CompleteSpace (E ⊗[𝕜] G) :=
-  FiniteDimensional.complete 𝕜 _
+  FiniteDimensional.completeSpace 𝕜 _
 
 /-- Taking adjoints commutes with the tensor product of operators. -/
 @[simp]

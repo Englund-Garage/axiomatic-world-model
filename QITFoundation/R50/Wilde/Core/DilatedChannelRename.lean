@@ -48,34 +48,21 @@ theorem assoc_symm_naturality_left (g : A ≃ₛ A') :
       = (QSystem.assoc A B C).symm.trans (QSystem.Iso.tmul g (QSystem.Iso.refl (B ⊗ C))) := by
   refine congrArg QSystem.Iso.mk (LinearIsometryEquiv.ext fun x => ?_)
   simp only [LinearIsometryEquiv.trans_apply]
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      repeat first
-        | erw [map_zero]
-        | erw [TensorProduct.tmul_zero]
-      try rfl
+  induction x using TensorProduct.inductionOn with
   | tmul ab c =>
-      induction ab using TensorProduct.induction_on with
-      | zero =>
-          repeat first
-            | erw [map_zero]
-            | erw [TensorProduct.zero_tmul]
-            | erw [TensorProduct.tmul_zero]
-          try rfl
+      induction ab using TensorProduct.inductionOn with
       | tmul a b =>
-          simp only [QSystem.Iso.tmul_toIsometry_tmul, QSystem.Iso.refl,
-            LinearIsometryEquiv.coe_refl, id_eq, QSystem.assoc_symm_toIsometry]
-          try rfl
+          simp only [QSystem.Iso.refl, QSystem.assoc_symm_toIsometry]
+          rfl
       | add u v hu hv =>
           repeat first
             | erw [TensorProduct.add_tmul]
             | erw [map_add]
           erw [hu, hv]
-          try rfl
+          rfl
   | add u v hu hv =>
       repeat erw [map_add]
       erw [hu, hv]
-      try rfl
 
 /-- Dilation on the right commutes with renaming the left factor. -/
 theorem dilatedChannelOnRight_congr_tmul_left (g : A ≃ₛ A') (ρ : State (A ⊗ B))

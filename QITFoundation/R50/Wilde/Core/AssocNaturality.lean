@@ -32,22 +32,11 @@ theorem assoc_naturality_left (g : A ≃ₛ A') :
           (QSystem.Iso.tmul (QSystem.Iso.tmul g (QSystem.Iso.refl B)) (QSystem.Iso.refl C)) := by
   refine congrArg QSystem.Iso.mk (LinearIsometryEquiv.ext fun x => ?_)
   simp only [LinearIsometryEquiv.trans_apply]
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      repeat first
-        | erw [map_zero]
-        | erw [TensorProduct.tmul_zero]
-      try rfl
+  induction x using TensorProduct.inductionOn with
   | tmul a bc =>
-      induction bc using TensorProduct.induction_on with
-      | zero =>
-          repeat first
-            | erw [map_zero]
-            | erw [TensorProduct.tmul_zero]
-          try rfl
+      induction bc using TensorProduct.inductionOn with
       | tmul b c =>
-          simp only [QSystem.Iso.tmul_toIsometry_tmul, QSystem.Iso.refl,
-            LinearIsometryEquiv.coe_refl, id_eq, assoc_toIsometry_tmul_tmul]
+          simp only [QSystem.Iso.refl, assoc_toIsometry_tmul_tmul]
           rfl
       | add u v hu hv =>
           repeat first
@@ -58,6 +47,5 @@ theorem assoc_naturality_left (g : A ≃ₛ A') :
   | add u v hu hv =>
       repeat erw [map_add]
       erw [hu, hv]
-      try rfl
 
 end Wilde.Core

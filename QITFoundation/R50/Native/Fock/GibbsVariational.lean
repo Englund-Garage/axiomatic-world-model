@@ -885,7 +885,7 @@ theorem tensor_mul_moment (w : A → ℝ≥0∞) (u : B → ℝ≥0∞) (x : H A
     vectorMoment (fun ab : A × B => w ab.1*u ab.2) (tensor x y) =
       vectorMoment w x*vectorMoment u y := by
   change (∑' ab : A × B, (w ab.1*u ab.2)*ENNReal.ofReal (‖x ab.1*y ab.2‖^2)) = _
-  simp only [norm_mul, mul_pow, ENNReal.ofReal_mul (sq_nonneg _), ENNReal.tsum_prod']
+  simp only [norm_mul, mul_pow, ENNReal.ofReal_mul (sq_nonneg _), tsum_prod']
   simp_rw [mul_mul_mul_comm (w _) (u _) (ENNReal.ofReal _) (ENNReal.ofReal _)]
   simp only [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, vectorMoment]
 
@@ -895,7 +895,7 @@ theorem ensemble_tensor_mul_moment [DecidableEq A] [DecidableEq B]
     (w : A → ℝ≥0∞) (u : B → ℝ≥0∞) :
     (∑' ij : I × J, vectorMoment (fun ab : A × B => w ab.1*u ab.2) (tensor (v ij.1) (z ij.2))) =
       matrixMoment w (TraceEnsemble.operator v)*matrixMoment u (TraceEnsemble.operator z) := by
-  simp only [tensor_mul_moment, ENNReal.tsum_prod', ENNReal.tsum_mul_left, ENNReal.tsum_mul_right]
+  simp only [tensor_mul_moment, tsum_prod', ENNReal.tsum_mul_left, ENNReal.tsum_mul_right]
   rw [matrixMoment_ensemble hv, matrixMoment_ensemble hz]
 
 end TensorLp
@@ -938,9 +938,9 @@ theorem beamOutput_powerMoment_le {n : ℕ} (η : ℝ) (hη : η ∈ Set.Icc 0 1
   calc
     _ ≤ ∑' a, vectorMoment (fun ab : PairedIndex n =>
         (1+((photons (fun j => ab.1 j+ab.2 j)) : ℝ≥0∞))^m) (mixedVector η hη ρA ρB a) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro a
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro ab
       apply mul_le_mul' _ le_rfl
       apply pow_le_pow_left'
@@ -955,9 +955,9 @@ theorem beamOutput_powerMoment_le {n : ℕ} (η : ℝ) (hη : η ∈ Set.Icc 0 1
     _ ≤ ∑' a : PairedIndex n, vectorMoment (fun ab : PairedIndex n =>
         (1+(photons ab.1 : ℝ≥0∞))^m*(1+(photons ab.2 : ℝ≥0∞))^m)
         (tensor (rootColumn ρA a.1) (rootColumn ρB a.2)) := by
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro a
-      apply ENNReal.tsum_le_tsum
+      apply tsum_le_tsum
       intro ab
       apply mul_le_mul' _ le_rfl
       dsimp only

@@ -30,12 +30,12 @@ theorem quantumRelativeEntropy_le_of_isChannelBetween [Nonempty (krausIdxBetween
     (hsupp : ρ.HasSupportLE σ) :
     (N ρ).quantumRelativeEntropy (N σ) ≤ ρ.quantumRelativeEntropy σ := by
   classical
-  haveI : NormedSpace ℝ (S.space →L[ℂ] S.space) := NormedSpace.complexToReal
-  haveI : IsScalarTower ℝ ℂ (S.space →L[ℂ] S.space) :=
+  have : NormedSpace ℝ (S.space →L[ℂ] S.space) := NormedSpace.complexToReal
+  have : IsScalarTower ℝ ℂ (S.space →L[ℂ] S.space) :=
     IsScalarTower.of_algebraMap_smul fun _ _ => rfl
-  haveI : NormedSpace ℝ ((T ⊗ envSystemBetween S T).space →L[ℂ]
+  have : NormedSpace ℝ ((T ⊗ envSystemBetween S T).space →L[ℂ]
       (T ⊗ envSystemBetween S T).space) := NormedSpace.complexToReal
-  haveI : IsScalarTower ℝ ℂ ((T ⊗ envSystemBetween S T).space →L[ℂ]
+  have : IsScalarTower ℝ ℂ ((T ⊗ envSystemBetween S T).space →L[ℂ]
       (T ⊗ envSystemBetween S T).space) :=
     IsScalarTower.of_algebraMap_smul fun _ _ => rfl
   obtain ⟨A, hA, hEq⟩ := exists_kraus_of_isChannelBetween hN

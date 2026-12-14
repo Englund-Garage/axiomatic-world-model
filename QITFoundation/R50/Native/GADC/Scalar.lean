@@ -151,7 +151,7 @@ theorem hasDerivAt_radius {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) (1 / 2)) :
   have h2 := h1.sqrt hpos'.ne'
   have e : radius s = √(1 - 4 * s ^ 2) := rfl
   convert h2 using 1
-  all_goals first | rfl | (rw [e]; field_simp; try ring)
+  all_goals first | rfl | (rw [e]; field_simp)
 
 theorem hasDerivAt_logRatio {t : ℝ} (ht0 : -1 < t) (ht1 : t < 1) :
     HasDerivAt logRatio (2 / (1 - t ^ 2)) t := by

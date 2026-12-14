@@ -39,7 +39,7 @@ theorem sum_normSq_trace_eq_of_krausSum_eq
       = ∑ j, u i j * LinearMap.trace ℂ S.space (ρ.toLinearMap ∘ₗ (L j).toLinearMap) := by
     intro i
     rw [hKL i]
-    simp only [ContinuousLinearMap.coe_sum, ContinuousLinearMap.coe_smul,
+    simp only [ContinuousLinearMap.toLinearMap_sum, ContinuousLinearMap.toLinearMap_smul,
       ← Module.End.mul_eq_comp, Finset.mul_sum, mul_smul_comm, map_sum, map_smul, smul_eq_mul]
   rw [Finset.sum_congr rfl fun i _ => by rw [hrow i]]
   exact Matrix.sum_normSq_mulVec_eq_of_mem_unitaryGroup hu _

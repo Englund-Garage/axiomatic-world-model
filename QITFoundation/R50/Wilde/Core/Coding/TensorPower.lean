@@ -50,13 +50,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {κ : Type*} [Fintype κ]
   {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)] [∀ i, InnerProductSpace ℂ (E' i)]
     [∀ i, FiniteDimensional ℂ (E' i)]
 
+omit [∀ i, FiniteDimensional ℂ (E' i)] in
 /-- **The n-ary tensor map distributes a per-slot sum into a sum over choice functions**:
 `Σ_{k : ι → κ} ⨂ᵢ B i (k i) = ⨂ᵢ (Σ_a B i a)`. Multilinearity of `tprod` (`MultilinearMap.map_sum`),
 written as an expansion; it carries the Kraus completeness relation from one use to `n`. -/
 theorem mapCLM_sum_pi (B : ∀ i, κ → (E i →L[ℂ] E' i)) :
     ∑ k : ι → κ, mapCLM (fun i => B i (k i)) = mapCLM (fun i => ∑ a, B i a) := by
   refine ext_tprod fun x => ?_
-  simp only [ContinuousLinearMap.sum_apply, mapCLM_tprod]
+  simp only [sum_apply, mapCLM_tprod]
   exact ((MultilinearMap.map_sum (PiTensorProduct.tprod ℂ) fun i a => B i a (x i))).symm
 
 end Map

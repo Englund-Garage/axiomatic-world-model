@@ -8,7 +8,7 @@ import QITFoundation.R50.Mathlib.Topology.Algebra.UniformMulAction
 import AxQM.Concrete.Pauli
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.LinearAlgebra.Matrix.Hermitian
-import Mathlib.Data.Complex.Basic
+import Mathlib.Basic.Complex.Basic
 import AxQM.Postulates.API.Qubit
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.CStarAlgebra.Matrix

@@ -66,7 +66,7 @@ namespace Wilde.Core
 
 local instance r50MeasurementComplete {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [FiniteDimensional ℂ H] : CompleteSpace H :=
-  FiniteDimensional.complete ℂ H
+  FiniteDimensional.completeSpace ℂ H
 
 variable {Z E F : Type*}
   [NormedAddCommGroup Z] [InnerProductSpace ℂ Z] [FiniteDimensional ℂ Z]
@@ -74,6 +74,7 @@ variable {Z E F : Type*}
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ι κ : Type*} [Fintype ι] [Fintype κ]
 
+omit [FiniteDimensional ℂ Z] [FiniteDimensional ℂ F] in
 /-- Tensoring with the zero operator gives zero. -/
 theorem mapL_zero_right (f : Z →L[ℂ] Z) : TensorProduct.mapL f (0 : F →L[ℂ] F) = 0 :=
   TensorProduct.mapL_zero_right f

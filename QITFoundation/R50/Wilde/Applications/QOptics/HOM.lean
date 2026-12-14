@@ -24,9 +24,9 @@ theorem ann2_two_right (N : ℕ) (i : Fin (N + 3)) :
   unfold ann
   rw [fin3_val_two]
   by_cases hi : i = 1
-  · subst hi; rw [fin3_val_one, if_pos rfl, if_pos rfl]; norm_num
+  · subst hi; rw [fin3_val_one, ite_eq_left rfl, ite_eq_left rfl]; norm_num
   · have : (i : ℕ) ≠ 1 := fun h => hi (Fin.ext (by rw [h, fin3_val_one]))
-    rw [if_neg (by omega), if_neg hi]
+    rw [ite_eq_right (by omega), ite_eq_right hi]
 
 theorem annH2_zero_right (N : ℕ) (i : Fin (N + 3)) :
     (ann (N + 2))ᴴ i 0 = if i = 1 then 1 else 0 := by
@@ -38,9 +38,9 @@ theorem annH2_one_right (N : ℕ) (i : Fin (N + 3)) :
   unfold ann
   rw [fin3_val_one]
   by_cases hi : i = 2
-  · subst hi; rw [fin3_val_two, if_pos rfl, if_pos rfl]; simp
+  · subst hi; rw [fin3_val_two, ite_eq_left rfl, ite_eq_left rfl]; simp
   · have : (i : ℕ) ≠ 2 := fun h => hi (Fin.ext (by rw [h, fin3_val_two]))
-    rw [if_neg (by omega), if_neg hi, star_zero]
+    rw [ite_eq_right (by omega), ite_eq_right hi, star_zero]
 
 theorem bsGen2_one_one (N : ℕ) :
     bsGen (N + 2) *ᵥ ket 1 1 = (Real.sqrt 2 : ℂ) • ket 2 0 - (Real.sqrt 2 : ℂ) • ket 0 2 := by
@@ -99,7 +99,7 @@ theorem bs_one_one (N : ℕ) (θ : ℝ) :
       - (ket 1 1 p / 2) * hr
   rw [bs, hsplit, Matrix.mulVec_smul, Matrix.mulVec_sub, hp, hm, ← Complex.exp_eq_exp_ℂ]
   funext p
-  simp only [Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul, Complex.ofReal_div,
+  simp only [Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul,
     Complex.ofReal_sin, Complex.ofReal_cos, Complex.ofReal_mul, Complex.ofReal_ofNat,
     Complex.cos, Complex.sin, div_eq_mul_inv, Complex.ofReal_inv]
   linear_combination
