@@ -1098,12 +1098,120 @@ def test_wfail_control() -> None:
         assert_fails("lake build --wfail rejects compiler warning on Lake target", proc, "unusedVar")
 
 
+def test_milestone2_controls() -> None:
+    """Verify Milestone 2 physics guards (Gaussian admissibility, Redheffer singular loop, qubitAD, -O)."""
+    assert_fails(
+        "rosetta_checks.py -O fails closed when asserts/checks disabled",
+        run_cmd([sys.executable, "-O", str(SCRIPTS / "rosetta_checks.py")]),
+        "refuses to run with -O",
+    )
+
+    swapped_att_probe = """import QITFoundation
+
+open QITFoundation.Bosonic.Gaussian
+
+noncomputable def swappedMean (η : ℝ) (g gEnv : GaussianState 1) : ModeIdx 1 → ℝ :=
+  Real.sqrt (1 - η) • g.mean + Real.sqrt η • gEnv.mean
+
+noncomputable def swappedCov (η : ℝ) (g gEnv : GaussianState 1) : Matrix (ModeIdx 1) (ModeIdx 1) ℝ :=
+  (1 - η) • g.cov + η • gEnv.cov
+
+theorem swapped_mean_fails :
+    swappedMean 1 (vacuum 1) (displaced (fun _ => 1) (vacuum 1)) (Sum.inl 0) = 0 := by
+  simp [swappedMean, vacuum, displaced, symplecticMap]
+
+theorem swapped_cov_fails :
+    swappedCov 1 (vacuum 1) (thermal 1 (fun _ => 2) (fun _ => by norm_num))
+      (Sum.inl 0) (Sum.inl 0) = 1 := by
+  simp [swappedCov, vacuum, thermal]
+"""
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as tf:
+        tf.write(swapped_att_probe)
+        swapped_path = pathlib.Path(tf.name)
+    try:
+        assert_fails(
+            "Gaussian attenuator swapped mean and cov coefficients fail endpoint checks",
+            run_cmd(["lake", "env", "lean", str(swapped_path)]),
+            ":12:",
+            ":17:",
+            "unsolved goals",
+            "⊢ False",
+        )
+    finally:
+        swapped_path.unlink(missing_ok=True)
+
+    run_vacuity_negative(
+        "VacuityAudit rejects dropping Gaussian IsBonaFideCovariance from registry",
+        "def planted_keep_dummy : Nat := 0",
+        "QITFoundationVacuityGate.vacuityRegistry.filter fun p => p.target != ``QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance",
+        "required vacuity target missing from registry: QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance",
+    )
+
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as tf:
+        tf.write(
+            "import QITFoundation\n\n"
+            "noncomputable def plantedSingularRedheffer : QITFoundation.Optics.TwoPortS (Fin 1) (Fin 1) :=\n"
+            "  QITFoundation.Optics.TwoPortS.redheffer\n"
+            "    (⟨0, 0, 1, 1⟩ : QITFoundation.Optics.TwoPortS (Fin 1) (Fin 1))\n"
+            "    (⟨1, 0, 0, 0⟩ : QITFoundation.Optics.TwoPortS (Fin 1) (Fin 1))\n"
+            "    (by simp)\n"
+        )
+        sing_path = pathlib.Path(tf.name)
+    try:
+        assert_fails(
+            "TwoPortS.redheffer rejects singular loop without IsUnit proof",
+            run_cmd(["lake", "env", "lean", str(sing_path)]),
+            "unsolved goals",
+            "⊢ False",
+        )
+    finally:
+        sing_path.unlink(missing_ok=True)
+
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as tf:
+        tf.write(
+            "import QITFoundation\n\n"
+            "noncomputable def plantedNegQubitAD : QITFoundation.Lindblad.Lindbladian AxQM.qubit :=\n"
+            "  QITFoundation.Lindblad.Lindbladian.qubitAD (-1) (by linarith)\n"
+        )
+        neg_ad_path = pathlib.Path(tf.name)
+    try:
+        assert_fails(
+            "Lindbladian.qubitAD rejects negative damping rate γ = -1",
+            run_cmd(["lake", "env", "lean", str(neg_ad_path)]),
+            "linarith failed",
+            "-1 < 0",
+        )
+    finally:
+        neg_ad_path.unlink(missing_ok=True)
+
+    # Doubling addedOutputNoise 1/2 prefactor in Scattering.lean MUST fail Lean elaboration
+    # of `addedOutputNoise_vacuum_attenuator_eq`.
+    scat_path = ROOT / "QITFoundation" / "Optics" / "Scattering.lean"
+    scat_src = scat_path.read_text(encoding="utf-8")
+    old_pref = "def addedOutputNoise {m k : ℕ} (p : Fin m → ℂ) (q : Fin k → ℂ)\n    (nTh : Fin m → ℝ) (mTh : Fin k → ℝ) : ℝ :=\n  (1 / 2 : ℝ) *"
+    new_pref = "def addedOutputNoise {m k : ℕ} (p : Fin m → ℂ) (q : Fin k → ℂ)\n    (nTh : Fin m → ℝ) (mTh : Fin k → ℝ) : ℝ :=\n  (1 : ℝ) *"
+    assert scat_src.count(old_pref) == 1, "Expected unique addedOutputNoise prefactor in Scattering.lean"
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as tf:
+        tf.write(scat_src.replace(old_pref, new_pref, 1))
+        scat_mut_path = pathlib.Path(tf.name)
+    try:
+        assert_fails(
+            "Scattering.lean fails when addedOutputNoise 1/2 prefactor is doubled",
+            run_cmd(["lake", "env", "lean", "-DwarningAsError=true", str(scat_mut_path)]),
+            "unsolved goals",
+            "1 - Complex.normSq g = 2⁻¹ * (1 - Complex.normSq g)",
+        )
+    finally:
+        scat_mut_path.unlink(missing_ok=True)
+
+
 def main() -> int:
     test_orphan_controls()
     test_axiom_controls()
     test_vacuity_controls()
     test_depgraph_controls()
     test_wfail_control()
+    test_milestone2_controls()
     print("ALL NEGATIVE & POSITIVE CI CONTROLS PASSED")
     return 0
 

@@ -43,3 +43,7 @@ jobs:
           path: out/QIT_DEP_GRAPH.json
       - name: Planted negative & positive CI controls
         run: python3 scripts/ci_negative_controls.py
+      - name: Rosetta numerical cross-checks (NumPy / SciPy)
+        run: |
+          python3 -m pip install --quiet numpy scipy
+          python3 scripts/rosetta_checks.py --verify-negative-controls
