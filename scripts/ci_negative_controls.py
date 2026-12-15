@@ -1205,6 +1205,91 @@ theorem swapped_cov_fails :
         scat_mut_path.unlink(missing_ok=True)
 
 
+def test_issue10_controls() -> None:
+    """Verify Issue #10 multi-mode Heisenberg/Symplectic guards fail closed."""
+    run_vacuity_negative(
+        "VacuityAudit rejects dropping Gaussian IsPassiveComplexPair from registry",
+        "def planted_keep_dummy : Nat := 0",
+        "QITFoundationVacuityGate.vacuityRegistry.filter fun p => p.target != ``QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair",
+        "required vacuity target missing from registry: QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair",
+    )
+
+    positive_probes = [
+        (
+            "unitaryToSymplectic accepts valid identity matrix diag(1, 1) with entrywise tactic",
+            "import QITFoundation\n\n"
+            "open QITFoundation.Bosonic.Gaussian\n\n"
+            "noncomputable def goodSymp : Matrix (ModeIdx 2) (ModeIdx 2) ℝ :=\n"
+            "  unitaryToSymplectic !![(1 : ℂ), 0; 0, 1]\n\n"
+            "theorem good_unitary_symp : IsSymplectic goodSymp := by\n"
+            "  exact isSymplectic_unitaryToSymplectic (U := !![(1 : ℂ), 0; 0, 1])\n"
+            "    (by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two])\n",
+        ),
+        (
+            "PassiveLossyChannel.ofComplex accepts genuine lossy non-normal pair with nonzero L",
+            "import QITFoundation\n\n"
+            "open QITFoundation.Bosonic.Gaussian\n\n"
+            "noncomputable def goodLossy : PassiveLossyChannel 2 2 :=\n"
+            "  PassiveLossyChannel.ofComplex !![(0 : ℂ), (3 / 5 : ℂ); 0, 0] !![(4 / 5 : ℂ), 0; 0, 1]\n"
+            "    (by\n"
+            "      rw [IsPassiveComplexPair]\n"
+            "      ext i j\n"
+            "      fin_cases i <;> fin_cases j <;> simp [Matrix.vecMul, dotProduct, map_div₀, map_ofNat]\n"
+            "      norm_num)\n",
+        ),
+    ]
+    for label, src in positive_probes:
+        with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as tf:
+            tf.write(src)
+            probe_path = pathlib.Path(tf.name)
+        try:
+            assert_passes(label, run_cmd(["lake", "env", "lean", "-DwarningAsError=true", str(probe_path)]))
+        finally:
+            probe_path.unlink(missing_ok=True)
+
+    probes = [
+        (
+            "unitaryToSymplectic rejects non-unitary matrix diag(2, 1)",
+            "import QITFoundation\n\n"
+            "open QITFoundation.Bosonic.Gaussian\n\n"
+            "noncomputable def badSymp : Matrix (ModeIdx 2) (ModeIdx 2) ℝ :=\n"
+            "  unitaryToSymplectic !![(2 : ℂ), 0; 0, 1]\n\n"
+            "theorem bad_unitary_symp : IsSymplectic badSymp := by\n"
+            "  exact isSymplectic_unitaryToSymplectic (U := !![(2 : ℂ), 0; 0, 1])\n"
+            "    (by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two])\n",
+            ("case «0».«0»\n⊢ (starRingEnd ℂ) 2 * 2 = 1",),
+        ),
+        (
+            "PassiveLossyChannel.ofComplex rejects non-normal T^H T + L^H L = I pair (row CCR violated)",
+            "import QITFoundation\n\n"
+            "open QITFoundation.Bosonic.Gaussian\n\n"
+            "noncomputable def badLossy : PassiveLossyChannel 2 2 :=\n"
+            "  PassiveLossyChannel.ofComplex !![(0 : ℂ), 1; 0, 0] !![(1 : ℂ), 0; 0, 0]\n"
+            "    (by\n"
+            "      rw [IsPassiveComplexPair]\n"
+            "      ext i j\n"
+            "      fin_cases i <;> fin_cases j <;> simp [Matrix.vecMul, dotProduct])\n",
+            ("case «0».«0»\n⊢ False", "case «1».«1»\n⊢ False"),
+        ),
+        (
+            "embedBeamSplitter rejects colliding mode indices j = k",
+            "import QITFoundation\n\n"
+            "open QITFoundation.Bosonic.Gaussian\n\n"
+            "noncomputable def badBS : Matrix (ModeIdx 3) (ModeIdx 3) ℝ :=\n"
+            "  embedBeamSplitter 3 0 0 (by simp) (1 / 2 : ℝ)\n",
+            ("⊢ False",),
+        ),
+    ]
+    for label, src, needles in probes:
+        with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as tf:
+            tf.write(src)
+            probe_path = pathlib.Path(tf.name)
+        try:
+            assert_fails(label, run_cmd(["lake", "env", "lean", str(probe_path)]), *needles)
+        finally:
+            probe_path.unlink(missing_ok=True)
+
+
 def main() -> int:
     test_orphan_controls()
     test_axiom_controls()
@@ -1212,6 +1297,7 @@ def main() -> int:
     test_depgraph_controls()
     test_wfail_control()
     test_milestone2_controls()
+    test_issue10_controls()
     print("ALL NEGATIVE & POSITIVE CI CONTROLS PASSED")
     return 0
 

@@ -2,6 +2,7 @@
 Copyright (c) 2026 Dirk Englund and contributors.
 Released under MIT license as described in the file LICENSE.
 -/
+import QITFoundation.Bosonic.Gaussian
 import ToMathlib.Analysis.Matrix.SVD
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Data.Matrix.Block
@@ -562,6 +563,24 @@ theorem exists_lossless_dilation_of_passive {n : Type*} [Fintype n] [DecidableEq
       Matrix.mul_neg, neg_zero, add_zero, zero_add, Matrix.one_mul, Matrix.mul_one,
       Matrix.mul_assoc]
   rw [hblock, Matrix.fromBlocks_apply₁₁, ← hSVD']
+
+/-- Construct an `M`-mode `QITFoundation.Bosonic.Gaussian.PassiveLossyChannel M M` directly from any
+`IsPassiveMat T` certificate via Halmos unitary dilation. -/
+theorem exists_passiveLossyChannel_of_isPassiveMat {M : ℕ} (T : Matrix (Fin M) (Fin M) ℂ)
+    (hT : IsPassiveMat T) :
+    ∃ c : QITFoundation.Bosonic.Gaussian.PassiveLossyChannel M M,
+      c.sigMat = QITFoundation.Bosonic.Gaussian.quadratureMatrix T := by
+  obtain ⟨W, hWloss, hW11⟩ := exists_lossless_dilation_of_passive T hT
+  have hWU : Wᴴ * W = 1 := by
+    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp hWloss
+  have hW_eq : Matrix.fromBlocks W.toBlocks₁₁ W.toBlocks₁₂ W.toBlocks₂₁ W.toBlocks₂₂ = W := by
+    ext (i | i) (j | j) <;> rfl
+  have hT_eq : W.toBlocks₁₁ = T := by
+    ext i j
+    exact hW11 i j
+  rw [← hW_eq, hT_eq] at hWU
+  exact ⟨QITFoundation.Bosonic.Gaussian.PassiveLossyChannel.ofDilationUnitary
+    T W.toBlocks₁₂ W.toBlocks₂₁ W.toBlocks₂₂ hWU, rfl⟩
 
 /-! ## Caves (1982) Quantum-Limited Linear Amplifier Noise Floor -/
 

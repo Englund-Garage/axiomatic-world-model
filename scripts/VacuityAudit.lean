@@ -686,6 +686,43 @@ theorem opticsPassive_counterexample :
   refine ⟨fun _ => 1, ?_⟩
   norm_num [Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct]
 
+/-! ## 13. Multi-Mode Heisenberg–Langevin Passivity (`QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair`) -/
+
+theorem gaussianPassiveComplex_witness :
+    QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair
+      !![(0 : ℂ), (3 / 5 : ℂ); 0, 0] !![(4 / 5 : ℂ), 0; 0, 1] := by
+  unfold QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.vecMul, dotProduct, map_div₀, map_ofNat]
+  norm_num
+
+theorem gaussianPassiveComplex_witness_lossy_nonnormal :
+    let T : Matrix (Fin 2) (Fin 2) ℂ := !![(0 : ℂ), (3 / 5 : ℂ); 0, 0]
+    let L : Matrix (Fin 2) (Fin 2) ℂ := !![(4 / 5 : ℂ), 0; 0, 1]
+    L ≠ 0 ∧ T * T.conjTranspose ≠ T.conjTranspose * T := by
+  refine ⟨?_, ?_⟩
+  · intro hL
+    have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 0).re) hL
+    norm_num at h00
+  · intro hN
+    have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 0).re) hN
+    simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two, map_div₀, map_ofNat] at h00
+
+theorem gaussianPassiveComplex_counterexample :
+    ¬ QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair
+      !![(0 : ℂ), 1; 0, 0] !![(1 : ℂ), 0; 0, 0] := by
+  intro h
+  have h11 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 1 1).re) h
+  simp [Matrix.vecMul, dotProduct] at h11
+
+theorem gaussianPassiveComplex_counterexample_col_gram_holds :
+    (!![(0 : ℂ), 1; 0, 0]).conjTranspose * !![(0 : ℂ), 1; 0, 0] +
+      (!![(1 : ℂ), 0; 0, 0]).conjTranspose * !![(1 : ℂ), 0; 0, 0] = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two]
+
 end
 
 end QITFoundationVacuity
@@ -742,7 +779,10 @@ def vacuityRegistry : List VacuityPair :=
       ``QITFoundationVacuity.gaussianCovariance_counterexample⟩,
     ⟨``QITFoundation.Optics.IsPassiveMat, true,
       ``QITFoundationVacuity.opticsPassive_witness,
-      ``QITFoundationVacuity.opticsPassive_counterexample⟩ ]
+      ``QITFoundationVacuity.opticsPassive_counterexample⟩,
+    ⟨``QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair, true,
+      ``QITFoundationVacuity.gaussianPassiveComplex_witness,
+      ``QITFoundationVacuity.gaussianPassiveComplex_counterexample⟩ ]
 
 namespace Spec
 
@@ -857,6 +897,14 @@ def opticsPassiveWitness : Prop :=
 def opticsPassiveCounterexample : Prop :=
   ∃ S : Matrix (Fin 1) (Fin 1) ℂ, ¬ QITFoundation.Optics.IsPassiveMat S
 
+def gaussianPassiveComplexWitness : Prop :=
+  QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair
+    !![(0 : ℂ), (3 / 5 : ℂ); 0, 0] !![(4 / 5 : ℂ), 0; 0, 1]
+
+def gaussianPassiveComplexCounterexample : Prop :=
+  ¬ QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair
+    !![(0 : ℂ), 1; 0, 0] !![(1 : ℂ), 0; 0, 0]
+
 end
 
 end Spec
@@ -889,7 +937,9 @@ def requiredVacuityTargets : List (Name × Bool × Name × Name) :=
     (``QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance, true,
       ``Spec.gaussianCovarianceWitness, ``Spec.gaussianCovarianceCounterexample),
     (``QITFoundation.Optics.IsPassiveMat, true,
-      ``Spec.opticsPassiveWitness, ``Spec.opticsPassiveCounterexample) ]
+      ``Spec.opticsPassiveWitness, ``Spec.opticsPassiveCounterexample),
+    (``QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair, true,
+      ``Spec.gaussianPassiveComplexWitness, ``Spec.gaussianPassiveComplexCounterexample) ]
 
 def standardAxioms : NameSet :=
   .ofList [``propext, ``Classical.choice, ``Quot.sound]

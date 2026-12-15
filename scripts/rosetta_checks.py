@@ -336,6 +336,257 @@ def check_gaussian() -> None:
     d_att_swapped = math.sqrt(1.0 - eta) * d_sig + math.sqrt(eta) * d_env
     _require(np.linalg.norm(d_att - d_att_swapped) > 0.2, "Mean transmissivity swap check failed")
 
+    # Multi-mode unitaryToSymplectic U(M) -> Sp(2M, R), M=3..4 lattice embeddings,
+    # and PassiveLossyChannel (T, L) Stinespring dilation + cascading (Issue #10)
+    def _unitary_to_symplectic(u_mat: np.ndarray) -> np.ndarray:
+        return np.block([[u_mat.real, -u_mat.imag], [u_mat.imag, u_mat.real]])
+
+    m_modes = 3
+    omega3 = _omega_matrix(m_modes)
+    u1 = _random_unitary(m_modes)
+    u2 = _random_unitary(m_modes)
+    s_u1 = _unitary_to_symplectic(u1)
+    s_u2 = _unitary_to_symplectic(u2)
+    _require(np.linalg.norm(s_u1 @ omega3 @ s_u1.T - omega3) < TOL, "unitaryToSymplectic M=3 not symplectic")
+    _require(np.linalg.norm(s_u1.T @ s_u1 - np.eye(2 * m_modes)) < TOL, "unitaryToSymplectic M=3 not orthogonal")
+    _require(np.linalg.norm(s_u1 @ omega3 - omega3 @ s_u1) < TOL, "unitaryToSymplectic M=3 does not commute with Omega")
+    _require(
+        np.linalg.norm(_unitary_to_symplectic(u1 @ u2) - (s_u1 @ s_u2)) < TOL,
+        "unitaryToSymplectic composition mismatch",
+    )
+    _require(
+        np.linalg.norm(_unitary_to_symplectic(u1.conj().T) - s_u1.T) < TOL,
+        "unitaryToSymplectic adjoint/transpose mismatch",
+    )
+
+    u_bs_complex = np.array(
+        [[math.cos(theta), -math.sin(theta)], [math.sin(theta), math.cos(theta)]],
+        dtype=complex,
+    )
+    _require(
+        np.linalg.norm(s_bs - _unitary_to_symplectic(u_bs_complex)) < TOL,
+        "beamSplitterSymplectic != unitaryToSymplectic",
+    )
+    u_ps_complex = np.array([[np.exp(-1j * phi)]], dtype=complex)
+    _require(
+        np.linalg.norm(s_rot - _unitary_to_symplectic(u_ps_complex)) < TOL,
+        "phaseShifter != unitaryToSymplectic",
+    )
+    # Directional coupler unitary & interleaved (q0, p0, q1, p1) equivalence (LeanEDA bridge)
+    eta_dc = 0.64
+    c_dc, s_dc_amp = math.sqrt(eta_dc), math.sqrt(1.0 - eta_dc)
+    u_dc = np.array([[c_dc, 1j * s_dc_amp], [1j * s_dc_amp, c_dc]], dtype=complex)
+    _require(np.linalg.norm(u_dc.conj().T @ u_dc - np.eye(2)) < TOL, "Directional coupler not unitary")
+    s_dc = _unitary_to_symplectic(u_dc)
+    _require(np.linalg.norm(s_dc @ omega2 @ s_dc.T - omega2) < TOL, "Directional coupler not symplectic")
+    # Reindex ModeIdx 2 (q0, q1, p0, p1) -> interleaved (q0, p0, q1, p1)
+    idx_inter = [0, 2, 1, 3]
+    s_dc_inter_expected = np.array(
+        [
+            [c_dc, 0.0, 0.0, -s_dc_amp],
+            [0.0, c_dc, s_dc_amp, 0.0],
+            [0.0, -s_dc_amp, c_dc, 0.0],
+            [s_dc_amp, 0.0, 0.0, c_dc],
+        ]
+    )
+    _require(
+        np.linalg.norm(s_dc[np.ix_(idx_inter, idx_inter)] - s_dc_inter_expected) < TOL,
+        "Directional coupler interleaved reindex mismatch",
+    )
+
+    # Multi-mode PassiveLossyChannel from Stinespring dilation U = [[T, L], [R, Q]] (M=3, E1=2, E2=3)
+    e1_modes = 2
+    u_dil1 = _random_unitary(m_modes + e1_modes)
+    t1 = u_dil1[:m_modes, :m_modes]
+    l1 = u_dil1[:m_modes, m_modes:]
+    x1 = _unitary_to_symplectic(t1)
+    y1 = _unitary_to_symplectic(l1)
+    omega_e1 = _omega_matrix(e1_modes)
+    _require(np.linalg.norm(t1 @ t1.conj().T + l1 @ l1.conj().T - np.eye(m_modes)) < TOL, "Dilation T T^H + L L^H != I")
+    _require(np.linalg.norm(x1 @ omega3 @ x1.T + y1 @ omega_e1 @ y1.T - omega3) < TOL, "Passive channel CCR mismatch")
+    _require(np.linalg.norm(x1 @ x1.T + y1 @ y1.T - np.eye(2 * m_modes)) < TOL, "Passive channel vacuum norm mismatch")
+
+    u_dil2 = _random_unitary(m_modes + m_modes)
+    t2 = u_dil2[:m_modes, :m_modes]
+    l2 = u_dil2[:m_modes, m_modes:]
+    x2 = _unitary_to_symplectic(t2)
+    y2 = _unitary_to_symplectic(l2)
+    _require(np.linalg.norm(x2 @ omega3 @ x2.T + y2 @ omega3 @ y2.T - omega3) < TOL, "Channel 2 CCR mismatch")
+
+    # Non-trivial 3-mode signal and (E1=2, E2=3) bona-fide Gaussian states
+    d_sig3 = np.array([0.4, -1.1, 0.2, 0.9, -0.5, 0.7])
+    s_sq3 = np.diag([math.exp(-0.5), math.exp(0.3), math.exp(-0.2), math.exp(0.5), math.exp(-0.3), math.exp(0.2)])
+    cov_sig3 = s_u1 @ (s_sq3 @ s_sq3.T) @ s_u1.T
+    _assert_valid_gaussian(cov_sig3, m_modes)
+
+    d_env1 = np.array([-0.3, 0.6, 0.8, -0.2])
+    cov_env1 = np.diag([1.6, 2.3, 1.6, 2.3])
+    cov_env1[0, 2] = cov_env1[2, 0] = 0.25
+    _assert_valid_gaussian(cov_env1, e1_modes)
+
+    d_env2 = np.array([0.2, -0.4, 0.1, 0.5, -0.7, 0.3])
+    cov_env2 = np.diag([1.4, 1.9, 1.2, 1.4, 1.9, 1.2])
+    cov_env2[1, 4] = cov_env2[4, 1] = -0.15
+    _assert_valid_gaussian(cov_env2, m_modes)
+
+    # Vacuum fixed point of PassiveLossyChannel
+    cov_vac_out = x1 @ np.eye(2 * m_modes) @ x1.T + y1 @ np.eye(2 * e1_modes) @ y1.T
+    _require(np.linalg.norm(cov_vac_out - np.eye(2 * m_modes)) < TOL, "Passive channel failed vacuum invariance")
+
+    # Sequential propagation c2(c1(g_sig3, g_env1), g_env2)
+    d_mid = x1 @ d_sig3 + y1 @ d_env1
+    cov_mid = x1 @ cov_sig3 @ x1.T + y1 @ cov_env1 @ y1.T
+    _assert_valid_gaussian(cov_mid, m_modes)
+    d_seq = x2 @ d_mid + y2 @ d_env2
+    cov_seq = x2 @ cov_mid @ x2.T + y2 @ cov_env2 @ y2.T
+    _assert_valid_gaussian(cov_seq, m_modes)
+
+    # Exact cascaded channel (c2.cascade c1) acting on g_env1.tensor g_env2
+    # Quadrature ordering for E1 + E2 matches modeIdxSumEquiv: ((q1,q2), (p1,p2)) vs ((q1,p1), (q2,p2))
+    x_casc = x2 @ x1
+    y_blk = np.hstack([x2 @ y1, y2])
+    cov_tensor = np.block([[cov_env1, np.zeros((2 * e1_modes, 2 * m_modes))], [np.zeros((2 * m_modes, 2 * e1_modes)), cov_env2]])
+    omega_tensor = np.block([[omega_e1, np.zeros((2 * e1_modes, 2 * m_modes))], [np.zeros((2 * m_modes, 2 * e1_modes)), omega3]])
+    _require(np.linalg.norm(x_casc @ omega3 @ x_casc.T + y_blk @ omega_tensor @ y_blk.T - omega3) < TOL, "Cascade CCR mismatch")
+    _require(np.linalg.norm(x_casc @ x_casc.T + y_blk @ y_blk.T - np.eye(2 * m_modes)) < TOL, "Cascade passive mismatch")
+    d_casc = x_casc @ d_sig3 + y_blk @ np.concatenate([d_env1, d_env2])
+    cov_casc = x_casc @ cov_sig3 @ x_casc.T + y_blk @ cov_tensor @ y_blk.T
+    _require(np.linalg.norm(d_casc - d_seq) < TOL, "Cascade mean != sequential propagation")
+    _require(np.linalg.norm(cov_casc - cov_seq) < TOL, "Cascade cov != sequential propagation")
+
+    # Explicit global ModeIdx (E1 + E2) block ordering: [q_E1, q_E2, p_E1, p_E2]
+    # Independently assemble d_env_block and cov_env_block directly in global q/p block order
+    q1_mean, p1_mean = d_env1[:e1_modes], d_env1[e1_modes:]
+    q2_mean, p2_mean = d_env2[:m_modes], d_env2[m_modes:]
+    d_env_block = np.concatenate([q1_mean, q2_mean, p1_mean, p2_mean])
+    c1_qq = cov_env1[:e1_modes, :e1_modes]
+    c1_qp = cov_env1[:e1_modes, e1_modes:]
+    c1_pq = cov_env1[e1_modes:, :e1_modes]
+    c1_pp = cov_env1[e1_modes:, e1_modes:]
+    c2_qq = cov_env2[:m_modes, :m_modes]
+    c2_qp = cov_env2[:m_modes, m_modes:]
+    c2_pq = cov_env2[m_modes:, :m_modes]
+    c2_pp = cov_env2[m_modes:, m_modes:]
+    cov_env_block = np.block(
+        [
+            [c1_qq, np.zeros((e1_modes, m_modes)), c1_qp, np.zeros((e1_modes, m_modes))],
+            [np.zeros((m_modes, e1_modes)), c2_qq, np.zeros((m_modes, e1_modes)), c2_qp],
+            [c1_pq, np.zeros((e1_modes, m_modes)), c1_pp, np.zeros((e1_modes, m_modes))],
+            [np.zeros((m_modes, e1_modes)), c2_pq, np.zeros((m_modes, e1_modes)), c2_pp],
+        ]
+    )
+    # Permute Y columns from env-major [q_E1, p_E1, q_E2, p_E2] to global block [q_E1, q_E2, p_E1, p_E2]
+    perm_sum_inv = (
+        list(range(0, e1_modes))
+        + list(range(2 * e1_modes, 2 * e1_modes + m_modes))
+        + list(range(e1_modes, 2 * e1_modes))
+        + list(range(2 * e1_modes + m_modes, 2 * (e1_modes + m_modes)))
+    )
+    y_glob = y_blk[:, perm_sum_inv]
+    omega_e12 = _omega_matrix(e1_modes + m_modes)
+    _require(
+        np.linalg.norm(x_casc @ omega3 @ x_casc.T + y_glob @ omega_e12 @ y_glob.T - omega3) < TOL,
+        "Global ModeIdx(E1+E2) cascade CCR mismatch",
+    )
+    _require(
+        np.linalg.norm(x_casc @ x_casc.T + y_glob @ y_glob.T - np.eye(2 * m_modes)) < TOL,
+        "Global ModeIdx(E1+E2) cascade passive mismatch",
+    )
+    d_casc_glob = x_casc @ d_sig3 + y_glob @ d_env_block
+    cov_casc_glob = x_casc @ cov_sig3 @ x_casc.T + y_glob @ cov_env_block @ y_glob.T
+    _require(
+        np.linalg.norm(d_casc_glob - d_seq) < TOL,
+        "Global ModeIdx(E1+E2) cascade mean mismatch",
+    )
+    _require(
+        np.linalg.norm(cov_casc_glob - cov_seq) < TOL,
+        "Global ModeIdx(E1+E2) cascade cov mismatch",
+    )
+
+    # Non-normal counterexample: T^H T + L^H L = I_2 holds, yet T T^H + L L^H != I_2 and CCR fails!
+    t_bad = np.array([[0.0, 1.0], [0.0, 0.0]], dtype=complex)
+    l_bad = np.array([[1.0, 0.0], [0.0, 0.0]], dtype=complex)
+    _require(np.linalg.norm(t_bad.conj().T @ t_bad + l_bad.conj().T @ l_bad - np.eye(2)) < TOL, "Counterexample T^H T + L^H L mismatch")
+    x_bad = _unitary_to_symplectic(t_bad)
+    y_bad = _unitary_to_symplectic(l_bad)
+    cov_bad_vac = x_bad @ np.eye(4) @ x_bad.T + y_bad @ np.eye(4) @ y_bad.T
+    _require(np.min(np.linalg.eigvalsh(cov_bad_vac + 1j * omega2)) < -0.5, "Non-normal left-isometry failed to violate CCR/bona-fide")
+
+    # 4-mode embedded phase shifter, squeezer, beam splitter, MZI interference, and spectators
+    m4 = 4
+    omega4_modes = _omega_matrix(m4)
+
+    def _embed_modes(modes: list[int], s_sub: np.ndarray) -> np.ndarray:
+        r_m = len(modes)
+        s_out = np.eye(2 * m4)
+        idx = [k for k in modes] + [m4 + k for k in modes]
+        _require(s_sub.shape == (2 * r_m, 2 * r_m), "Embedded block shape mismatch")
+        s_out[np.ix_(idx, idx)] = s_sub
+        return s_out
+
+    def _rot_mat(theta_val: float) -> np.ndarray:
+        return np.array([[math.cos(theta_val), -math.sin(theta_val)], [math.sin(theta_val), math.cos(theta_val)]])
+
+    def _bs_4_symp(theta_val: float) -> np.ndarray:
+        r_mat = _rot_mat(theta_val)
+        return np.block([[r_mat, np.zeros((2, 2))], [np.zeros((2, 2)), r_mat]])
+
+    theta_1, phi_mzi, theta_2 = 0.37, 0.85, 0.61
+    s_bs1_4 = _embed_modes([1, 3], _bs_4_symp(theta_1))
+    s_ps1_4 = _embed_modes([1], np.array([[math.cos(phi_mzi), math.sin(phi_mzi)], [-math.sin(phi_mzi), math.cos(phi_mzi)]]))
+    s_bs2_4 = _embed_modes([1, 3], _bs_4_symp(theta_2))
+    s_mzi_4 = s_bs2_4 @ s_ps1_4 @ s_bs1_4
+
+    # Independently assembled 2-mode MZI unitary U_mzi = R(theta2) diag(e^{-i phi}, 1) R(theta1)
+    u_mzi_2 = (
+        np.array([[math.cos(theta_2), -math.sin(theta_2)], [math.sin(theta_2), math.cos(theta_2)]], dtype=complex)
+        @ np.diag([np.exp(-1j * phi_mzi), 1.0 + 0j])
+        @ np.array([[math.cos(theta_1), -math.sin(theta_1)], [math.sin(theta_1), math.cos(theta_1)]], dtype=complex)
+    )
+    s_mzi_expected = np.eye(2 * m4)
+    s_mzi_expected[np.ix_([1, 3, 5, 7], [1, 3, 5, 7])] = _unitary_to_symplectic(u_mzi_2)
+    _require(np.linalg.norm(s_mzi_4 - s_mzi_expected) < TOL, "MZI transfer matrix mismatch")
+    for name_s, mat_s in (("embedPhaseShifter", s_ps1_4), ("embedBeamSplitter", s_bs2_4), ("4-mode MZI", s_mzi_4)):
+        _require(np.linalg.norm(mat_s @ omega4_modes @ mat_s.T - omega4_modes) < TOL, f"{name_s} not symplectic")
+        _require(math.isclose(float(np.linalg.det(mat_s)), 1.0, abs_tol=TOL), f"{name_s} det != 1")
+
+    # Propagate displaced product state: check addressed complex output amplitudes AND spectator invariance
+    d_in_4 = np.array([0.4, -0.7, 1.1, 0.3, -0.2, 0.9, -0.6, 0.5])
+    cov_in_4 = np.diag([1.5, 1.2, 1.8, 1.4, 1.5, 1.2, 1.8, 1.4])
+    _assert_valid_gaussian(cov_in_4, m4)
+    d_out_4 = s_mzi_4 @ d_in_4
+    cov_out_4 = s_mzi_4 @ cov_in_4 @ s_mzi_4.T
+    _assert_valid_gaussian(cov_out_4, m4)
+
+    alpha_in_13 = np.array([d_in_4[1] + 1j * d_in_4[5], d_in_4[3] + 1j * d_in_4[7]])
+    alpha_out_expected = u_mzi_2 @ alpha_in_13
+    alpha_out_13 = np.array([d_out_4[1] + 1j * d_out_4[5], d_out_4[3] + 1j * d_out_4[7]])
+    _require(np.linalg.norm(alpha_out_13 - alpha_out_expected) < TOL, "MZI displaced amplitude mismatch")
+    spec_idx = [0, 2, 4, 6]
+    _require(np.linalg.norm(d_out_4[spec_idx] - d_in_4[spec_idx]) < TOL, "MZI mutated spectator mode mean")
+    _require(
+        np.linalg.norm(cov_out_4[np.ix_(spec_idx, spec_idx)] - cov_in_4[np.ix_(spec_idx, spec_idx)]) < TOL,
+        "MZI mutated spectator mode cov",
+    )
+
+    # Separate squeezer primitive: check addressed quadrature variances AND spectator modes on vacuum
+    r_sq = 0.6
+    s_sq_4_k1 = _embed_modes([1], np.diag([math.exp(-r_sq), math.exp(r_sq)]))
+    _require(np.linalg.norm(s_sq_4_k1 @ omega4_modes @ s_sq_4_k1.T - omega4_modes) < TOL, "embedSqueezer not symplectic")
+    _require(math.isclose(float(np.linalg.det(s_sq_4_k1)), 1.0, abs_tol=TOL), "embedSqueezer det != 1")
+    cov_sq_out = s_sq_4_k1 @ np.eye(2 * m4) @ s_sq_4_k1.T
+    _assert_valid_gaussian(cov_sq_out, m4)
+    _require(math.isclose(cov_sq_out[1, 1], math.exp(-2.0 * r_sq), abs_tol=TOL), "embedSqueezer q1 variance mismatch")
+    _require(math.isclose(cov_sq_out[5, 5], math.exp(2.0 * r_sq), abs_tol=TOL), "embedSqueezer p1 variance mismatch")
+    for k_spec in (0, 2, 3):
+        _require(math.isclose(cov_sq_out[k_spec, k_spec], 1.0, abs_tol=TOL), "embedSqueezer spectator q variance != 1")
+        _require(math.isclose(cov_sq_out[m4 + k_spec, m4 + k_spec], 1.0, abs_tol=TOL), "embedSqueezer spectator p variance != 1")
+
+    # Disjoint gates commute while overlapping gates fail to commute
+    s_bs_02 = _embed_modes([0, 2], _bs_4_symp(0.45))
+    _require(np.linalg.norm(s_bs_02 @ s_bs2_4 - s_bs2_4 @ s_bs_02) < TOL, "Disjoint embedModes failed to commute")
+    _require(np.linalg.norm(s_sq_4_k1 @ s_bs1_4 - s_bs1_4 @ s_sq_4_k1) > 0.1, "Overlapping gates unexpectedly commuted")
+
 
 def _random_passive_matrix(dim: int, max_sv: float = 0.9) -> np.ndarray:
     u = _random_unitary(dim)
@@ -586,6 +837,50 @@ def _check_mutations_on_source(src: str) -> None:
             ),
             "check_gaussian",
             "Non-orthogonal symplectic inverse",
+        ),
+        (
+            "flip unitaryToSymplectic -Im block sign",
+            _single_replace(
+                src,
+                "return np.block([[u_mat.real, -u_mat.imag], [u_mat.imag, u_mat.real]])",
+                "return np.block([[u_mat.real, u_mat.imag], [u_mat.imag, u_mat.real]])",
+                "unitaryToSymplectic -Im sign",
+            ),
+            "check_gaussian",
+            "unitaryToSymplectic M=3",
+        ),
+        (
+            "collapse _embed_modes to identity",
+            _single_replace(
+                src,
+                "        s_out[np.ix_(idx, idx)] = s_sub",
+                "        pass",
+                "_embed_modes installation",
+            ),
+            "check_gaussian",
+            "MZI transfer matrix mismatch",
+        ),
+        (
+            "reverse 4-mode MZI gate order",
+            _single_replace(
+                src,
+                "    s_mzi_4 = s_bs2_4 @ s_ps1_4 @ s_bs1_4",
+                "    s_mzi_4 = s_bs1_4 @ s_ps1_4 @ s_bs2_4",
+                "MZI gate composition order",
+            ),
+            "check_gaussian",
+            "MZI transfer matrix mismatch",
+        ),
+        (
+            "corrupt global ModeIdx(E1+E2) environment block permutation",
+            _single_replace(
+                src,
+                "    y_glob = y_blk[:, perm_sum_inv]",
+                "    y_glob = y_blk",
+                "ModeIdx(E1+E2) column permutation",
+            ),
+            "check_gaussian",
+            "Global ModeIdx(E1+E2) cascade",
         ),
     ]
     for label, mutated, fn_name, expected_diag in mutations:
