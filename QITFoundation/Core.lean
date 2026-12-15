@@ -29,5 +29,9 @@ import AxQM.Postulates.API.Mixture
 import AxQM.Postulates.API.TraceDistance
 import AxQM.Postulates.API.RelativeEntropy
 import AxQM.Postulates.PiTensorState
+import QITFoundation.Postulates.Uncertainty
+import QITFoundation.Postulates.Lindblad
+import QITFoundation.Bosonic.Gaussian
+import QITFoundation.Optics.Scattering
 
 /-! Core of foundation-ax (v0.1.0 scope): postulates, operator layer, API, bosonic, dynamics. -/

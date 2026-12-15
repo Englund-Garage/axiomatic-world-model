@@ -27,7 +27,7 @@ Run with `lake env lean scripts/VacuityAudit.lean`.
 namespace QITFoundationVacuity
 
 open AxQM Native.Fock ContinuousLinearMap
-open scoped InnerProductSpace BigOperators
+open scoped InnerProductSpace BigOperators ComplexOrder
 
 noncomputable section
 
@@ -394,6 +394,298 @@ theorem finiteEnergy_counterexample :
     (summable_nat_add_iff 1).mp (by simpa [Nat.cast_add] using hharm)
   exact Real.not_summable_one_div_natCast hharm0
 
+/-! ## 9. Uncertainty Relation (`QITFoundation.Uncertainty.variance`) -/
+
+private theorem pauliX_exp_ket0 : (qubitBasis 0).expectation pauliXObservable = 0 := by
+  rw [PureState.expectation_eq_re_inner, qubitBasis_vec,
+    show (EuclideanSpace.single (0 : Fin 2) (1 : ℂ)) = WithLp.toLp 2 (Pi.single 0 1) by rfl,
+    pauliXObservable_apply_toLp]
+  have hinner : ⟪WithLp.toLp 2 (Pi.single (0 : Fin 2) (1 : ℂ)),
+      WithLp.toLp 2 (Concrete.pauliX.mulVec (Pi.single 0 1))⟫_ℂ = 0 := by
+    rw [PiLp.inner_apply]
+    simp [Concrete.pauliX, Matrix.mulVec, Fin.sum_univ_two]
+  erw [hinner]
+  simp
+
+private theorem pauliY_exp_ket0 : (qubitBasis 0).expectation pauliYObservable = 0 := by
+  rw [PureState.expectation_eq_re_inner, qubitBasis_vec,
+    show (EuclideanSpace.single (0 : Fin 2) (1 : ℂ)) = WithLp.toLp 2 (Pi.single 0 1) by rfl,
+    pauliYObservable_apply_toLp]
+  have hinner : ⟪WithLp.toLp 2 (Pi.single (0 : Fin 2) (1 : ℂ)),
+      WithLp.toLp 2 (Concrete.pauliY.mulVec (Pi.single 0 1))⟫_ℂ = 0 := by
+    rw [PiLp.inner_apply]
+    simp [Concrete.pauliY, Matrix.mulVec, Fin.sum_univ_two]
+  erw [hinner]
+  simp
+
+theorem uncertaintyVariance_pauli_saturates :
+    ∃ (S : QSystem.{0}) (ψ : PureState S) (A B : Observable S),
+      AxQM.PureState.variance ψ A = 1 ∧
+      AxQM.PureState.variance ψ B = 1 ∧
+      QITFoundation.Uncertainty.covariance ψ A B = 0 ∧
+      ((1 / 2 : ℝ) * ψ.expectation (A.icomm B)) ^ 2 = 1 := by
+  refine ⟨qubit, qubitBasis 0, pauliXObservable, pauliYObservable, ?_⟩
+  have hsqX : (qubitBasis 0).expectation pauliXObservable.sq = 1 := by
+    rw [PureState.expectation_eq_re_inner, Observable.sq_op, pow_two,
+      pauliXObservable_op_mul_self, one_apply_eq_self,
+      inner_self_eq_norm_sq_to_K, (qubitBasis 0).normalized]
+    simp
+  have hsqY : (qubitBasis 0).expectation pauliYObservable.sq = 1 := by
+    rw [PureState.expectation_eq_re_inner, Observable.sq_op, pow_two,
+      pauliYObservable_op_mul_self, one_apply_eq_self,
+      inner_self_eq_norm_sq_to_K, (qubitBasis 0).normalized]
+    simp
+  have hanticomm : (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliYObservable).op = 0 := by
+    rw [QITFoundation.Uncertainty.Observable.anticomm_op,
+      pauliXObservable_op_anticomm_pauliYObservable_op]
+    abel
+  have hanticomm_exp :
+      (qubitBasis 0).expectation
+        (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliYObservable) = 0 := by
+    rw [PureState.expectation_eq_re_inner, hanticomm, zero_apply,
+      inner_zero_right]
+    simp
+  have hicomm_op : (pauliXObservable.icomm pauliYObservable).op = (-2 : ℂ) • pauliZObservable.op := by
+    have hmat : Complex.I • (Concrete.pauliX * Concrete.pauliY - Concrete.pauliY * Concrete.pauliX) =
+        (-2 : ℂ) • Concrete.pauliZ := by
+      ext i j; fin_cases i <;> fin_cases j <;>
+        simp [Concrete.pauliX, Concrete.pauliY, Concrete.pauliZ]
+      · apply Complex.ext <;> simp; norm_num
+      · apply Complex.ext <;> simp; norm_num
+    have hc := congrArg (Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2)) hmat
+    simp only [map_sub, map_mul, map_smul, ← pauliXObservable_op, ← pauliYObservable_op,
+      ← pauliZObservable_op] at hc
+    exact hc
+  have hicomm_exp : (qubitBasis 0).expectation (pauliXObservable.icomm pauliYObservable) = -2 := by
+    rw [PureState.expectation_eq_re_inner, hicomm_op, smul_apply,
+      pauliZObservable_op_apply_qubitBasis 0, Fin.val_zero, pow_zero, one_smul, inner_smul_right,
+      qubitBasis_inner_qubitBasis 0 0]
+    simp
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [AxQM.PureState.variance, hsqX, pauliX_exp_ket0]; norm_num
+  · rw [AxQM.PureState.variance, hsqY, pauliY_exp_ket0]; norm_num
+  · rw [QITFoundation.Uncertainty.covariance, hanticomm_exp, pauliX_exp_ket0, pauliY_exp_ket0]
+    norm_num
+  · rw [hicomm_exp]; norm_num
+
+theorem uncertaintyVariance_witness :
+    ∃ (S : QSystem.{0}) (ψ : PureState S) (A : Observable S),
+      AxQM.PureState.variance ψ A = 1 := by
+  refine ⟨qubit, qubitBasis 0, pauliXObservable, ?_⟩
+  have hsqX : (qubitBasis 0).expectation pauliXObservable.sq = 1 := by
+    rw [PureState.expectation_eq_re_inner, Observable.sq_op, pow_two,
+      pauliXObservable_op_mul_self, one_apply_eq_self,
+      inner_self_eq_norm_sq_to_K, (qubitBasis 0).normalized]
+    simp
+  rw [AxQM.PureState.variance, hsqX, pauliX_exp_ket0]
+  norm_num
+
+theorem uncertaintyVariance_counterexample :
+    ∃ (S : QSystem.{0}) (ψ : PureState S) (A : Observable S),
+      AxQM.PureState.variance ψ A ≠ 1 := by
+  refine ⟨qubit, qubitBasis 0, pauliZObservable, ?_⟩
+  have hz : pauliZObservable.op (qubitBasis 0).vec = (1 : ℂ) • (qubitBasis 0).vec := by
+    simpa using pauliZObservable_op_apply_qubitBasis 0
+  have hexp : (qubitBasis 0).expectation pauliZObservable = 1 := by
+    rw [PureState.expectation_eq_re_inner, hz, one_smul, qubitBasis_inner_qubitBasis 0 0]
+    simp
+  have hsq : (qubitBasis 0).expectation pauliZObservable.sq = 1 := by
+    rw [PureState.expectation_eq_re_inner, Observable.sq_op, pow_two,
+      pauliZObservable_op_mul_self, one_apply_eq_self,
+      inner_self_eq_norm_sq_to_K, (qubitBasis 0).normalized]
+    simp
+  rw [AxQM.PureState.variance, hsq, hexp]
+  norm_num
+
+theorem uncertaintyCovariance_witness :
+    ∃ (S : QSystem.{0}) (ψ : PureState S) (A B : Observable S),
+      QITFoundation.Uncertainty.covariance ψ A B = 1 := by
+  refine ⟨qubit, qubitBasis 0, pauliXObservable, pauliXObservable, ?_⟩
+  have hanti :
+      (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliXObservable).op =
+        (2 : ℂ) • (1 : qubit.space →L[ℂ] qubit.space) := by
+    rw [QITFoundation.Uncertainty.Observable.anticomm_op, pauliXObservable_op_mul_self, two_smul]
+  have hexp_anti :
+      (qubitBasis 0).expectation
+        (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliXObservable) = 2 := by
+    rw [PureState.expectation_eq_re_inner, hanti, smul_apply, one_apply_eq_self,
+      inner_smul_right, inner_self_eq_norm_sq_to_K, (qubitBasis 0).normalized]
+    simp
+  rw [QITFoundation.Uncertainty.covariance, hexp_anti, pauliX_exp_ket0]
+  norm_num
+
+theorem uncertaintyCovariance_counterexample :
+    ∃ (S : QSystem.{0}) (ψ : PureState S) (A B : Observable S),
+      QITFoundation.Uncertainty.covariance ψ A B ≠ 1 := by
+  refine ⟨qubit, qubitBasis 0, pauliXObservable, pauliYObservable, ?_⟩
+  have hanticomm :
+      (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliYObservable).op = 0 := by
+    rw [QITFoundation.Uncertainty.Observable.anticomm_op,
+      pauliXObservable_op_anticomm_pauliYObservable_op]
+    abel
+  have hanticomm_exp :
+      (qubitBasis 0).expectation
+        (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliYObservable) = 0 := by
+    rw [PureState.expectation_eq_re_inner, hanticomm, zero_apply, inner_zero_right]
+    simp
+  rw [QITFoundation.Uncertainty.covariance, hanticomm_exp, pauliX_exp_ket0, pauliY_exp_ket0]
+  norm_num
+
+/-! ## 10. Lindblad Semigroup (`QITFoundation.Lindblad.Lindbladian.semigroup`) -/
+
+private def ket1Mat : Matrix (Fin 2) (Fin 2) ℂ := !![0, 0; 0, 1]
+
+private theorem ket1Mat_toCLM_eq :
+    Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) ket1Mat = (qubitBasis 1).toState.op := by
+  refine ContinuousLinearMap.ext fun v => ?_
+  let vq : qubit.space := v
+  have hinner : ⟪(qubitBasis 1).vec, vq⟫_ℂ = v.ofLp 1 := by
+    rw [qubitBasis_vec]
+    change inner ℂ (EuclideanSpace.single (1 : Fin 2) (1 : ℂ)) v = _
+    rw [EuclideanSpace.inner_single_left]
+    simp
+  have hrhs : (qubitBasis 1).toState.op vq = (v.ofLp 1) • (qubitBasis 1).vec := by
+    rw [PureState.toState_op, InnerProductSpace.rankOne_apply, hinner]
+  change Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) ket1Mat v = (qubitBasis 1).toState.op vq
+  rw [hrhs]
+  apply PiLp.ext
+  intro i
+  rw [Matrix.ofLp_toEuclideanCLM, qubitBasis_vec]
+  change ket1Mat.mulVec v.ofLp i = (v.ofLp 1 • EuclideanSpace.single (1 : Fin 2) (1 : ℂ)).ofLp i
+  rw [PiLp.smul_apply, smul_eq_mul]
+  fin_cases i <;> simp [ket1Mat, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
+theorem lindbladSemigroup_trace_preserved :
+    LinearMap.trace ℂ qubit.space
+      (((QITFoundation.Lindblad.Lindbladian.qubitAD 1 zero_le_one).semigroup 1
+        (Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) ket1Mat) :
+        qubit.space →L[ℂ] qubit.space) : qubit.space →ₗ[ℂ] qubit.space) = 1 := by
+  erw [QITFoundation.Lindblad.Lindbladian.trace_semigroup, ket1Mat_toCLM_eq,
+    (qubitBasis 1).toState.trace_op_eq_one]
+
+theorem lindbladSemigroup_witness :
+    (QITFoundation.Lindblad.Lindbladian.qubitAD 1 zero_le_one).semigroup 1
+        (Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) !![0, 0; 0, 1]) =
+      Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2)
+        (Wilde.Applications.QOptics.adMat (1 - Real.exp (-1)) !![0, 0; 0, 1]) := by
+  simpa using QITFoundation.Lindblad.Lindbladian.qubitAD_semigroup_eq_adMat
+    (γ := 1) (t := 1) zero_le_one zero_le_one !![0, 0; 0, 1]
+
+theorem lindbladSemigroup_counterexample :
+    (QITFoundation.Lindblad.Lindbladian.qubitAD 1 zero_le_one).semigroup 1
+        (Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) !![0, 0; 0, 1]) ≠
+      Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) !![0, 0; 0, 1] := by
+  rw [show (QITFoundation.Lindblad.Lindbladian.qubitAD 1 zero_le_one).semigroup 1
+      (Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) !![0, 0; 0, 1]) =
+    Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2)
+      (Wilde.Applications.QOptics.adMat (1 - Real.exp (-1)) !![0, 0; 0, 1]) by
+    simpa using QITFoundation.Lindblad.Lindbladian.qubitAD_semigroup_eq_adMat
+      (γ := 1) (t := 1) zero_le_one zero_le_one !![0, 0; 0, 1]]
+  intro h
+  have hmat := Matrix.toEuclideanCLM.injective h
+  have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 0).re) hmat
+  have hexp_lt : Real.exp (-1) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
+  have hsqrt : Real.sqrt (1 - Real.exp (-1)) * Real.sqrt (1 - Real.exp (-1)) = 1 - Real.exp (-1) :=
+    Real.mul_self_sqrt (sub_nonneg.mpr hexp_lt.le)
+  simp only [Wilde.Applications.QOptics.adMat, Wilde.Applications.QOptics.adK0,
+    Wilde.Applications.QOptics.adK1, Matrix.add_apply, Matrix.mul_apply,
+    Matrix.conjTranspose_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, Complex.star_def, Complex.conj_ofReal] at h00
+  simp only [zero_mul, mul_zero, add_zero, zero_add, mul_one, ← Complex.ofReal_mul,
+    hsqrt, Complex.ofReal_re, Complex.zero_re] at h00
+  linarith
+
+/-! ## 11. Gaussian Symplectic Group (`QITFoundation.Bosonic.Gaussian.IsSymplectic`) -/
+
+theorem gaussianSqueezer_one_nontrivial :
+    QITFoundation.Bosonic.Gaussian.singleModeSqueezer 1 (Sum.inl 0) (Sum.inl 0) ≠ 1 := by
+  intro h
+  simp [QITFoundation.Bosonic.Gaussian.singleModeSqueezer, Real.exp_eq_one_iff] at h
+
+theorem gaussianSymplectic_witness :
+    QITFoundation.Bosonic.Gaussian.IsSymplectic
+      (QITFoundation.Bosonic.Gaussian.singleModeSqueezer 1) :=
+  QITFoundation.Bosonic.Gaussian.isSymplectic_singleModeSqueezer 1
+
+theorem gaussianSymplectic_counterexample :
+    ∃ S : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+      (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ,
+      ¬ QITFoundation.Bosonic.Gaussian.IsSymplectic S := by
+  refine ⟨(2 : ℝ) • 1, ?_⟩
+  intro h
+  have h0 : (((2 : ℝ) • (1 : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+      (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ)) *
+      QITFoundation.Bosonic.Gaussian.omegaMatrix 1 *
+      Matrix.transpose ((2 : ℝ) • (1 : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+      (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ))) (Sum.inl 0) (Sum.inr 0) =
+    (QITFoundation.Bosonic.Gaussian.omegaMatrix 1) (Sum.inl 0) (Sum.inr 0) :=
+    congrArg (fun M : Matrix _ _ ℝ => M (Sum.inl 0) (Sum.inr 0)) h
+  simp only [Matrix.smul_mul, Matrix.one_mul, Matrix.transpose_smul, Matrix.transpose_one,
+    Matrix.mul_smul, Matrix.mul_one, Matrix.smul_apply, smul_eq_mul,
+    QITFoundation.Bosonic.Gaussian.omegaMatrix, Matrix.fromBlocks_apply₁₂,
+    Matrix.one_apply_eq] at h0
+  norm_num at h0
+
+/-! ## 12. Gaussian Bona-Fide Uncertainty Condition (`QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance`) -/
+
+theorem gaussianCovariance_witness :
+    QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance
+      (1 : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+        (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ) :=
+  (QITFoundation.Bosonic.Gaussian.vacuum 1).isBonaFideCovariance
+
+theorem gaussianCovariance_counterexample :
+    ¬ QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance
+      ((1 / 2 : ℝ) • (1 : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+        (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ)) := by
+  intro h
+  let v : QITFoundation.Bosonic.Gaussian.ModeIdx 1 → ℂ :=
+    Sum.elim (fun _ => (1 : ℂ)) (fun _ => Complex.I)
+  have hnonneg := h.2.dotProduct_mulVec_nonneg v
+  have hval :
+      star v ⬝ᵥ
+          (QITFoundation.Bosonic.Gaussian.uncertaintyMatrix
+            ((1 / 2 : ℝ) • (1 : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+              (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ))).mulVec v = (-1 : ℂ) := by
+    simp [v, QITFoundation.Bosonic.Gaussian.uncertaintyMatrix,
+      QITFoundation.Bosonic.Gaussian.iOmegaMatrix, QITFoundation.Bosonic.Gaussian.omegaMatrix,
+      dotProduct, Matrix.mulVec, Fintype.sum_sum_type]
+    norm_num [Complex.ext_iff]
+  rw [hval] at hnonneg
+  have hre : (0 : ℝ) ≤ (-1 : ℂ).re := (Complex.nonneg_iff.mp hnonneg).1
+  norm_num at hre
+
+/-! ## 12. Optical Network Passivity (`QITFoundation.Optics.IsPassiveMat`) -/
+
+theorem opticsPassive_witness :
+    ∃ S : Matrix (Fin 1) (Fin 1) ℂ, QITFoundation.Optics.IsPassiveMat S := by
+  refine ⟨(1 / 2 : ℂ) • 1, ?_⟩
+  rw [QITFoundation.Optics.isPassiveMat_iff_dotProduct]
+  intro v
+  simp only [Matrix.smul_mulVec, Matrix.one_mulVec, Pi.star_apply, Pi.smul_apply, smul_eq_mul,
+    dotProduct, Fin.sum_univ_one]
+  have hterm : (star ((1 / 2 : ℂ) * v 0) * ((1 / 2 : ℂ) * v 0)).re =
+      (1 / 4 : ℝ) * (star (v 0) * v 0).re := by
+    have hs : star (1 / 2 : ℂ) = (1 / 2 : ℂ) := by norm_num
+    rw [star_mul', hs]
+    have hm : ((1 / 2 : ℂ) * star (v 0) * ((1 / 2 : ℂ) * v 0)) =
+        ((1 / 4 : ℝ) : ℂ) * (star (v 0) * v 0) := by
+      push_cast; ring
+    rw [hm, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+  rw [hterm]
+  have hre : 0 ≤ (star (v 0) * v 0).re := by
+    rw [Complex.star_def, ← Complex.normSq_eq_conj_mul_self, Complex.ofReal_re]
+    exact Complex.normSq_nonneg _
+  linarith
+
+theorem opticsPassive_counterexample :
+    ∃ S : Matrix (Fin 1) (Fin 1) ℂ, ¬ QITFoundation.Optics.IsPassiveMat S := by
+  refine ⟨(2 : ℂ) • 1, ?_⟩
+  rw [QITFoundation.Optics.isPassiveMat_iff_dotProduct]
+  push Not
+  refine ⟨fun _ => 1, ?_⟩
+  norm_num [Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct]
+
 end
 
 end QITFoundationVacuity
@@ -432,12 +724,30 @@ def vacuityRegistry : List VacuityPair :=
       ``QITFoundationVacuity.isBSOutput_counterexample⟩,
     ⟨``Native.Fock.FiniteEnergy, true,
       ``QITFoundationVacuity.finiteEnergy_witness,
-      ``QITFoundationVacuity.finiteEnergy_counterexample⟩ ]
+      ``QITFoundationVacuity.finiteEnergy_counterexample⟩,
+    ⟨``AxQM.PureState.variance, false,
+      ``QITFoundationVacuity.uncertaintyVariance_witness,
+      ``QITFoundationVacuity.uncertaintyVariance_counterexample⟩,
+    ⟨``QITFoundation.Uncertainty.covariance, false,
+      ``QITFoundationVacuity.uncertaintyCovariance_witness,
+      ``QITFoundationVacuity.uncertaintyCovariance_counterexample⟩,
+    ⟨``QITFoundation.Lindblad.Lindbladian.semigroup, false,
+      ``QITFoundationVacuity.lindbladSemigroup_witness,
+      ``QITFoundationVacuity.lindbladSemigroup_counterexample⟩,
+    ⟨``QITFoundation.Bosonic.Gaussian.IsSymplectic, true,
+      ``QITFoundationVacuity.gaussianSymplectic_witness,
+      ``QITFoundationVacuity.gaussianSymplectic_counterexample⟩,
+    ⟨``QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance, true,
+      ``QITFoundationVacuity.gaussianCovariance_witness,
+      ``QITFoundationVacuity.gaussianCovariance_counterexample⟩,
+    ⟨``QITFoundation.Optics.IsPassiveMat, true,
+      ``QITFoundationVacuity.opticsPassive_witness,
+      ``QITFoundationVacuity.opticsPassive_counterexample⟩ ]
 
 namespace Spec
 
 open AxQM Native.Fock ContinuousLinearMap
-open scoped InnerProductSpace BigOperators
+open scoped InnerProductSpace BigOperators ComplexOrder
 
 noncomputable section
 
@@ -495,6 +805,58 @@ def finiteEnergyWitness : Prop :=
 def finiteEnergyCounterexample : Prop :=
   ∃ ρ : FState 1, ¬ FiniteEnergy ρ
 
+def uncertaintyVarianceWitness : Prop :=
+  ∃ (S : QSystem.{0}) (ψ : PureState S) (A : Observable S),
+    AxQM.PureState.variance ψ A = 1
+
+def uncertaintyVarianceCounterexample : Prop :=
+  ∃ (S : QSystem.{0}) (ψ : PureState S) (A : Observable S),
+    AxQM.PureState.variance ψ A ≠ 1
+
+def uncertaintyCovarianceWitness : Prop :=
+  ∃ (S : QSystem.{0}) (ψ : PureState S) (A B : Observable S),
+    QITFoundation.Uncertainty.covariance ψ A B = 1
+
+def uncertaintyCovarianceCounterexample : Prop :=
+  ∃ (S : QSystem.{0}) (ψ : PureState S) (A B : Observable S),
+    QITFoundation.Uncertainty.covariance ψ A B ≠ 1
+
+def lindbladSemigroupWitness : Prop :=
+  (QITFoundation.Lindblad.Lindbladian.qubitAD 1 zero_le_one).semigroup 1
+      (Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) !![0, 0; 0, 1]) =
+    Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2)
+      (Wilde.Applications.QOptics.adMat (1 - Real.exp (-1)) !![0, 0; 0, 1])
+
+def lindbladSemigroupCounterexample : Prop :=
+  (QITFoundation.Lindblad.Lindbladian.qubitAD 1 zero_le_one).semigroup 1
+      (Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) !![0, 0; 0, 1]) ≠
+    Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2) !![0, 0; 0, 1]
+
+def gaussianSymplecticWitness : Prop :=
+  QITFoundation.Bosonic.Gaussian.IsSymplectic
+    (QITFoundation.Bosonic.Gaussian.singleModeSqueezer 1)
+
+def gaussianSymplecticCounterexample : Prop :=
+  ∃ S : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+    (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ,
+    ¬ QITFoundation.Bosonic.Gaussian.IsSymplectic S
+
+def gaussianCovarianceWitness : Prop :=
+  QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance
+    (1 : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+      (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ)
+
+def gaussianCovarianceCounterexample : Prop :=
+  ¬ QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance
+    ((1 / 2 : ℝ) • (1 : Matrix (QITFoundation.Bosonic.Gaussian.ModeIdx 1)
+      (QITFoundation.Bosonic.Gaussian.ModeIdx 1) ℝ))
+
+def opticsPassiveWitness : Prop :=
+  ∃ S : Matrix (Fin 1) (Fin 1) ℂ, QITFoundation.Optics.IsPassiveMat S
+
+def opticsPassiveCounterexample : Prop :=
+  ∃ S : Matrix (Fin 1) (Fin 1) ℂ, ¬ QITFoundation.Optics.IsPassiveMat S
+
 end
 
 end Spec
@@ -515,7 +877,19 @@ def requiredVacuityTargets : List (Name × Bool × Name × Name) :=
     (``Native.Fock.IsBSOutput, true,
       ``Spec.isBSOutputWitness, ``Spec.isBSOutputCounterexample),
     (``Native.Fock.FiniteEnergy, true,
-      ``Spec.finiteEnergyWitness, ``Spec.finiteEnergyCounterexample) ]
+      ``Spec.finiteEnergyWitness, ``Spec.finiteEnergyCounterexample),
+    (``AxQM.PureState.variance, false,
+      ``Spec.uncertaintyVarianceWitness, ``Spec.uncertaintyVarianceCounterexample),
+    (``QITFoundation.Uncertainty.covariance, false,
+      ``Spec.uncertaintyCovarianceWitness, ``Spec.uncertaintyCovarianceCounterexample),
+    (``QITFoundation.Lindblad.Lindbladian.semigroup, false,
+      ``Spec.lindbladSemigroupWitness, ``Spec.lindbladSemigroupCounterexample),
+    (``QITFoundation.Bosonic.Gaussian.IsSymplectic, true,
+      ``Spec.gaussianSymplecticWitness, ``Spec.gaussianSymplecticCounterexample),
+    (``QITFoundation.Bosonic.Gaussian.IsBonaFideCovariance, true,
+      ``Spec.gaussianCovarianceWitness, ``Spec.gaussianCovarianceCounterexample),
+    (``QITFoundation.Optics.IsPassiveMat, true,
+      ``Spec.opticsPassiveWitness, ``Spec.opticsPassiveCounterexample) ]
 
 def standardAxioms : NameSet :=
   .ofList [``propext, ``Classical.choice, ``Quot.sound]
