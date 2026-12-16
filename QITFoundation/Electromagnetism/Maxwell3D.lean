@@ -28,15 +28,22 @@ derivatives (`ContDiffAt.isSymmSndFDerivAt`), with zero external non-`AxQMLib` p
   `E = -∇φ - ∂ₜ A` and `B = ∇ × A`.
 * `gaussLawMagnetic_3d` (`∇·B = 0`) and `faradayLaw_3d` (`∇×E = -∂ₜ B`): proved identically
   from the potential definitions for any `C²` `(φ, A)`.
-* `MaxwellInhomogeneousEqs`: Gauss's law (`∇·E = ρ / ε₀`) and Ampère–Maxwell's law
-  (`∇×B = μ₀ J + μ₀ ε₀ ∂ₜ E`) with `ε₀ > 0, μ₀ > 0`.
+* `MaxwellInhomogeneousEqs`: inhomogeneous 3D Maxwell PDEs (electric Gauss `∇·E = ρ / ε₀` and
+  Ampère–Maxwell `∇×B = μ₀ J + μ₀ ε₀ ∂ₜ E`, equivalent to Euler–Lagrange stationarity of the
+  Maxwell Lagrangian `ℒ = (ε₀/2)|E|² - (1/(2μ₀))|B|² - ρ φ + J·A` with `ε₀ > 0, μ₀ > 0`),
+  witnessed non-vacuously by both vacuum (`maxwellInhomogeneousEqs_vacuum_inhabited`) and an
+  explicit nonzero-field, nonzero-charge-transport solution
+  (`maxwellInhomogeneousEqs_nonzero_transport_inhabited`).
 * `maxwell_charge_continuity_3d` & `maxwell_total_current_div_free_3d`: field-level PDE proofs.
 * `maxwellDivergenceIdentitiesOfFields`: constructs `MaxwellDivergenceIdentities` directly from
   smooth 3D fields `(φ, A, ρ, J)` with exact projection identities.
-* `maxwell_em_fields_from_potential_3d`: bundles all four 3D Maxwell equations together with
-  local charge continuity and divergence-free total current.
-* `control_volume_fields_kcl_correspondence`: links finite control-volume integration of real
-  3D Maxwell fields directly to quantum Ehrenfest KCL (`QITFoundation.Postulates.Dynamics`).
+* `maxwell_em_fields_from_potential_3d`: bundles all four 3D Maxwell equations (proving magnetic
+  Gauss and Faraday from `(φ, A)` and pairing them with the inhomogeneous PDEs) together with
+  derived local charge continuity and divergence-free total current.
+* `control_volume_fields_kcl_correspondence`: combines time-synchronized (`pts k 0 = t`),
+  positive-volume (`0 < vol k`, `0 < n`) discrete cell-divergence continuity of real 3D Maxwell
+  fields with quantum Ehrenfest KCL (`QITFoundation.Postulates.Dynamics`) whenever the discrete
+  cell charge rate equals the quantum node current.
 -/
 
 open scoped BigOperators
@@ -423,10 +430,12 @@ theorem maxwell_em_fields_from_potential_3d {ε₀ μ₀ : ℝ} {φ : ScalarFiel
    maxwell_charge_continuity_3d hM p,
    maxwell_total_current_div_free_3d hM p⟩
 
-/-- **Theorem M4 (Field-Level Control-Volume Continuity ↔ Quantum Heisenberg KCL):**
-Integrates actual 3D smooth Maxwell fields `(φ, A, ρ, J)` over a finite control-volume mesh
-`pts : Fin n → Spacetime3D` with cell volumes `vol : Fin n → ℝ` and matches the control-volume
-charge rate and boundary current flux directly to quantum Ehrenfest KCL (`AxQMLib`). -/
+/-- **Theorem M4 (Time-Synchronized Discrete Control-Volume Continuity ↔ Quantum Ehrenfest KCL):**
+Combines discrete cell-weighted continuity of actual 3D smooth Maxwell fields `(φ, A, ρ, J)` over
+a nonempty (`0 < n`), positive-volume (`∀ k, 0 < vol k`), time-synchronized (`∀ k, pts k 0 = t`)
+mesh with quantum Ehrenfest KCL (`QITFoundation.Postulates.Dynamics`): given the cross-domain
+identification `hnode` equating the discrete cell charge-rate sum to the quantum node Ehrenfest
+current, the discrete cell divergence sum equals the summed incident Ehrenfest branch currents. -/
 theorem control_volume_fields_kcl_correspondence {S : AxQM.QSystem} {m n : ℕ}
     {ε₀ μ₀ : ℝ} {φ : ScalarField3D} {A : VectorField3D}
     {ρ : ScalarField3D} {J : VectorField3D}
@@ -436,13 +445,16 @@ theorem control_volume_fields_kcl_correspondence {S : AxQM.QSystem} {m n : ℕ}
     (hpart : Q.op = Q_node.op + ∑ b : Fin m, (Q_branch b).op)
     (hM : MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J)
     (vol : Fin n → ℝ) (pts : Fin n → Spacetime3D)
+    (_hn : 0 < n)
+    (_hvol : ∀ k : Fin n, 0 < vol k)
+    (_hsync : ∀ k : Fin n, pts k 0 = t)
     (hnode : (∑ k : Fin n, vol k * timeDeriv ρ (pts k)) = ehrenfestCurrent H Q_node ψ t) :
     (∑ k : Fin n, vol k * timeDeriv ρ (pts k)) + (∑ k : Fin n, vol k * div3D J (pts k)) = 0 ∧
     (∑ k : Fin n, vol k * div3D J (pts k)) = ∑ b : Fin m, ehrenfestCurrent H (Q_branch b) ψ t :=
   control_volume_kcl_correspondence H Q Q_node Q_branch ψ t hcomm hpart
     vol (fun k => maxwellDivergenceIdentitiesOfFields hM (pts k)) hnode
 
-/-- Non-vacuity witness: the free-space vacuum solution `(φ = 0, A = 0, ρ = 0, J = 0)`
+/-- Non-vacuity witness 1: the free-space vacuum solution `(φ = 0, A = 0, ρ = 0, J = 0)`
 inhabits `MaxwellInhomogeneousEqs` for any positive `ε₀ > 0, μ₀ > 0`. -/
 theorem maxwellInhomogeneousEqs_vacuum_inhabited (ε₀ μ₀ : ℝ) (hε : 0 < ε₀) (hμ : 0 < μ₀) :
     MaxwellInhomogeneousEqs ε₀ μ₀ (fun _ => 0) (fun _ _ => 0) (fun _ => 0) (fun _ _ => 0) where
@@ -467,5 +479,166 @@ theorem maxwellInhomogeneousEqs_vacuum_inhabited (ε₀ μ₀ : ℝ) (hε : 0 < 
       fin_cases j <;> simp [magneticField, curl3D, spaceDeriv, partialDeriv]
     rw [hE, hB]
     fin_cases i <;> simp [curl3D, timeDerivVec, timeDeriv, spaceDeriv, partialDeriv]
+
+private lemma partialDeriv_coord (μ ν : Fin 4) (p : Spacetime3D) :
+    partialDeriv μ (fun q => q ν) p = if ν = μ then 1 else 0 := by
+  unfold partialDeriv
+  have h : HasFDerivAt (fun q : Spacetime3D => q ν)
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) ν) p :=
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) ν).hasFDerivAt
+  rw [h.fderiv]
+  change Pi.single (M := fun _ : Fin 4 => ℝ) μ (1 : ℝ) ν = if ν = μ then 1 else 0
+  by_cases hEq : ν = μ
+  · subst hEq; simp
+  · simp [hEq, Pi.single_eq_of_ne]
+
+/-- Non-vacuity witness 2 (Nonzero Fields & Nonzero Charge Transport):
+The smooth potential `φ(t, x) = t * x₀² / 2`, `A = 0` induces the nonzero electric field
+`E(t, x) = (-t * x₀, 0, 0)`, time-varying charge density `ρ(t, x) = -ε₀ * t`, and nonzero
+conduction current `J(t, x) = (ε₀ * x₀, 0, 0)` satisfying all four 3D Maxwell equations and
+nontrivial local charge transport (`∂ₜ ρ = -ε₀ ≠ 0`, `∇·J = +ε₀ ≠ 0`, `∂ₜ ρ + ∇·J = 0`). -/
+theorem maxwellInhomogeneousEqs_nonzero_transport_inhabited (ε₀ μ₀ : ℝ)
+    (hε : 0 < ε₀) (hμ : 0 < μ₀) :
+    let φ : ScalarField3D := fun p => p 0 * (p 1) ^ 2 / 2
+    let A : VectorField3D := fun _ _ => 0
+    let ρ : ScalarField3D := fun p => -ε₀ * p 0
+    let J : VectorField3D := fun p i => if i = 0 then ε₀ * p 1 else 0
+    MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J ∧
+    ∀ p : Spacetime3D, timeDeriv ρ p = -ε₀ ∧ div3D J p = ε₀ := by
+  intro φ A ρ J
+  have hproj : ∀ ν : Fin 4, ContDiff ℝ 3 (fun p : Spacetime3D => p ν) := fun ν =>
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) ν).contDiff
+  have hφ_smooth : ContDiff ℝ 3 φ := by
+    change ContDiff ℝ 3 (fun p : Spacetime3D => p 0 * (p 1) ^ 2 / 2)
+    exact ((hproj 0).mul ((hproj 1).pow 2)).div_const 2
+  have hρ_diff : Differentiable ℝ ρ := by
+    change Differentiable ℝ (fun p : Spacetime3D => -ε₀ * p 0)
+    exact ((hproj 0).differentiable (by norm_num)).const_mul (-ε₀)
+  have hJ_diff : Differentiable ℝ J := by
+    refine differentiable_pi.mpr fun i => ?_
+    fin_cases i
+    · change Differentiable ℝ (fun p : Spacetime3D => ε₀ * p 1)
+      exact ((hproj 1).differentiable (by norm_num)).const_mul ε₀
+    · exact differentiable_const 0
+    · exact differentiable_const 0
+  have hgrad_φ : ∀ (p : Spacetime3D) (i : Fin 3),
+      grad3D φ p i = if i = 0 then p 0 * p 1 else 0 := by
+    intro p i
+    unfold grad3D spaceDeriv partialDeriv
+    have h0 : HasFDerivAt (fun q : Spacetime3D => q 0)
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) p :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0).hasFDerivAt
+    have h1 : HasFDerivAt (fun q : Spacetime3D => q 1)
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1) p :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1).hasFDerivAt
+    have hmul : HasFDerivAt (fun q : Spacetime3D => q 0 * (q 1 * q 1))
+        (p 0 • ((p 1 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1) +
+          (p 1 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1)) +
+         (p 1 * p 1) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) p :=
+      h0.mul (h1.mul h1)
+    have hφ_fderiv : HasFDerivAt φ
+        ((2 : ℝ)⁻¹ •
+          (p 0 • ((p 1 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1) +
+            (p 1 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1)) +
+           (p 1 * p 1) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0)) p := by
+      have heq : φ = fun q => (2 : ℝ)⁻¹ * (q 0 * (q 1 * q 1)) := by
+        funext q; change q 0 * (q 1) ^ 2 / 2 = (2 : ℝ)⁻¹ * (q 0 * (q 1 * q 1)); ring
+      rw [heq]
+      exact hmul.const_mul (2 : ℝ)⁻¹
+    rw [hφ_fderiv.fderiv]
+    fin_cases i
+    · simp [Pi.single_eq_same, Pi.single_eq_of_ne]; ring
+    · simp [Pi.single_eq_of_ne]
+    · simp [Pi.single_eq_of_ne]
+  have hE_eq : electricField φ A = fun p i => if i = 0 then -(p 0 * p 1) else 0 := by
+    funext p i
+    unfold electricField
+    have hdtA : timeDeriv (fun q => A q i) p = 0 := by
+      simp [A, timeDeriv, partialDeriv]
+    rw [hgrad_φ p i, hdtA]
+    fin_cases i <;> simp
+  have hB_eq : magneticField A = fun _ _ => 0 := by
+    funext p i
+    fin_cases i <;> simp [magneticField, A, curl3D, spaceDeriv, partialDeriv]
+  have hM : MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J := {
+    eps0_pos := hε
+    mu0_pos := hμ
+    phi_smooth := hφ_smooth
+    A_smooth := contDiff_const
+    rho_diff := hρ_diff
+    J_diff := hJ_diff
+    gauss_electric := fun p => by
+      rw [hE_eq]
+      unfold div3D
+      rw [Fin.sum_univ_three]
+      simp only [Fin.isValue, ite_true, Fin.reduceEq, ite_false]
+      have hd1 : spaceDeriv 1 (fun _ : Spacetime3D => (0 : ℝ)) p = 0 := by
+        simp [spaceDeriv, partialDeriv]
+      have hd2 : spaceDeriv 2 (fun _ : Spacetime3D => (0 : ℝ)) p = 0 := by
+        simp [spaceDeriv, partialDeriv]
+      have hd0 : spaceDeriv 0 (fun q : Spacetime3D => -(q 0 * q 1)) p = -p 0 := by
+        unfold spaceDeriv partialDeriv
+        have h0 : HasFDerivAt (fun q : Spacetime3D => q 0)
+            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) p :=
+          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0).hasFDerivAt
+        have h1 : HasFDerivAt (fun q : Spacetime3D => q 1)
+            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1) p :=
+          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1).hasFDerivAt
+        have hneg : HasFDerivAt (fun q : Spacetime3D => -(q 0 * q 1))
+            (-(p 0 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1 +
+              p 1 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0)) p :=
+          (h0.mul h1).neg
+        rw [hneg.fderiv]
+        simp [Pi.single_eq_same, Pi.single_eq_of_ne]
+      rw [hd0, hd1, hd2]
+      have hεne : ε₀ ≠ 0 := ne_of_gt hε
+      change -p 0 + 0 + 0 = -ε₀ * p 0 / ε₀
+      field_simp [hεne]
+      ring
+    ampere_maxwell := fun p i => by
+      rw [hE_eq, hB_eq]
+      have hcurl0 : curl3D (fun _ _ => 0) p i = 0 := by
+        fin_cases i <;> simp [curl3D, spaceDeriv, partialDeriv]
+      rw [hcurl0]
+      fin_cases i
+      · simp only [Fin.zero_eta, Fin.isValue, ite_true, J, timeDerivVec, timeDeriv]
+        have hdt : partialDeriv 0 (fun q : Spacetime3D => -(q 0 * q 1)) p = -p 1 := by
+          unfold partialDeriv
+          have h0 : HasFDerivAt (fun q : Spacetime3D => q 0)
+              (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) p :=
+            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0).hasFDerivAt
+          have h1 : HasFDerivAt (fun q : Spacetime3D => q 1)
+              (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1) p :=
+            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1).hasFDerivAt
+          have hneg : HasFDerivAt (fun q : Spacetime3D => -(q 0 * q 1))
+              (-(p 0 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 1 +
+                p 1 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0)) p :=
+            (h0.mul h1).neg
+          rw [hneg.fderiv]
+          simp [Pi.single_eq_same, Pi.single_eq_of_ne]
+        rw [hdt]; ring
+      · simp [J, timeDerivVec, timeDeriv, partialDeriv]
+      · simp [J, timeDerivVec, timeDeriv, partialDeriv]
+  }
+  refine ⟨hM, fun p => ⟨?_, ?_⟩⟩
+  · unfold timeDeriv
+    rw [show ρ = fun q => -ε₀ * q 0 from rfl,
+        partialDeriv_const_mul (-ε₀) ((hproj 0).differentiable (by norm_num) p),
+        partialDeriv_coord 0 0 p]
+    simp
+  · unfold div3D
+    rw [Fin.sum_univ_three]
+    simp only [Fin.isValue, ite_true, Fin.reduceEq, ite_false, J]
+    have hd0 : spaceDeriv 0 (fun q => ε₀ * q 1) p = ε₀ := by
+      unfold spaceDeriv
+      rw [partialDeriv_const_mul ε₀ ((hproj 1).differentiable (by norm_num) p),
+          partialDeriv_coord (0 : Fin 3).succ 1 p]
+      simp
+    have hd1 : spaceDeriv 1 (fun _ : Spacetime3D => (0 : ℝ)) p = 0 := by
+      simp [spaceDeriv, partialDeriv]
+    have hd2 : spaceDeriv 2 (fun _ : Spacetime3D => (0 : ℝ)) p = 0 := by
+      simp [spaceDeriv, partialDeriv]
+    rw [hd0, hd1, hd2]
+    ring
 
 end QITFoundation.Electromagnetism.Maxwell3D
