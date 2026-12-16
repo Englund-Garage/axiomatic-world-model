@@ -13,11 +13,12 @@ import Mathlib.Tactic.Ring
 # First-Principles 3D Field-Level Maxwell Equations & Charge Continuity
 (`QITFoundation.Electromagnetism.Maxwell3D`)
 
-Derives all four 3D Maxwell equations, spatial-time derivative commutation, local charge
-continuity `∂ₜ ρ + ∇·J = 0`, divergence-free total Maxwell current `∇·(J + ε₀ ∂ₜ E) = 0`,
-and a pinned field-level realization of `MaxwellDivergenceIdentities` directly on smooth
-spacetime scalar/vector potentials `(φ, A)` using Mathlib's Schwarz symmetry of second Fréchet
-derivatives (`ContDiffAt.isSymmSndFDerivAt`), with zero external non-`AxQMLib` physics libraries:
+Derives the homogeneous 3D Maxwell equations (`∇·B = 0`, `∇×E = -∂ₜ B`) from smooth spacetime
+potentials `(φ, A)`, pairs them with the inhomogeneous 3D Maxwell PDEs (`MaxwellInhomogeneousEqs`),
+and derives spatial-time derivative commutation, local charge continuity `∂ₜ ρ + ∇·J = 0`,
+divergence-free total Maxwell current `∇·(J + ε₀ ∂ₜ E) = 0`, and a pinned field-level realization
+of `MaxwellDivergenceIdentities` using Mathlib's Schwarz symmetry of second Fréchet derivatives
+(`ContDiffAt.isSymmSndFDerivAt`), with zero external non-`AxQMLib` physics libraries:
 
 * `Spacetime3D`: `Fin 4 → ℝ` (coordinate `0` is time `t`; coordinates `1, 2, 3` are `(x, y, z)`).
 * `partialDeriv`, `timeDeriv`, `spaceDeriv`, `grad3D`, `div3D`, `curl3D`: genuine Fréchet
@@ -210,10 +211,10 @@ def magneticField (A : VectorField3D) : VectorField3D :=
   curl3D A
 
 /-- **Maxwell Equation II (Gauss's Law for Magnetism, `∇·B = 0`):**
-Holds identically for any `C³` vector potential `A` (`B = ∇ × A`). -/
-theorem gaussLawMagnetic_3d (A : VectorField3D) (p : Spacetime3D) (hA : ContDiff ℝ 3 A) :
+Holds identically for any `C²` vector potential `A` (`B = ∇ × A`). -/
+theorem gaussLawMagnetic_3d (A : VectorField3D) (p : Spacetime3D) (hA : ContDiff ℝ 2 A) :
     div3D (magneticField A) p = 0 :=
-  div_curl_eq_zero A p (hA.of_le (by norm_num))
+  div_curl_eq_zero A p hA
 
 /-- **Maxwell Equation IV (Faraday's Law of Induction, `∇×E = -∂ₜ B`):**
 Holds identically for any `C²` scalar and vector potentials `(φ, A)`. -/
@@ -409,9 +410,9 @@ theorem maxwell_total_current_div_free_3d {ε₀ μ₀ : ℝ} {φ : ScalarField3
   rw [← hcomm]
   exact htot
 
-/-- **Theorem M3 (All Four 3D Maxwell Equations + Continuity Bundle from Smooth Potentials):**
-Certifies electric Gauss, magnetic Gauss, Ampère–Maxwell, Faraday, local charge continuity,
-and divergence-free total current directly from `(φ, A, ρ, J)`. -/
+/-- **Theorem M3 (All Four 3D Maxwell Equations + Continuity Bundle from `MaxwellInhomogeneousEqs`):**
+Pairs electric Gauss and Ampère–Maxwell from `hM` with magnetic Gauss and Faraday derived from
+`(φ, A)`, together with derived local charge continuity and divergence-free total current. -/
 theorem maxwell_em_fields_from_potential_3d {ε₀ μ₀ : ℝ} {φ : ScalarField3D} {A : VectorField3D}
     {ρ : ScalarField3D} {J : VectorField3D}
     (hM : MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
@@ -423,7 +424,7 @@ theorem maxwell_em_fields_from_potential_3d {ε₀ μ₀ : ℝ} {φ : ScalarFiel
     timeDeriv ρ p + div3D J p = 0 ∧
     div3D (fun q i => J q i + ε₀ * timeDerivVec (electricField φ A) q i) p = 0 :=
   ⟨hM.gauss_electric p,
-   gaussLawMagnetic_3d A p hM.A_smooth,
+   gaussLawMagnetic_3d A p (hM.A_smooth.of_le (by norm_num)),
    hM.ampere_maxwell p,
    fun i => faradayLaw_3d φ A p (hM.phi_smooth.of_le (by norm_num))
      (hM.A_smooth.of_le (by norm_num)) i,
