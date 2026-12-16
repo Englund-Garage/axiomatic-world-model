@@ -926,13 +926,16 @@ theorem maxwell_lagrangian_first_variation_identity {ε₀ μ₀ : ℝ}
 
 /-- **Local Variational Stationarity of the 3+1D Maxwell Lagrangian Density
 (`MaxwellLagrangianStationary`):**
-Smooth potentials `(φ, A)` satisfy the localized first-variation stationarity condition for
-`ℒ(φ, A) = (ε₀/2)|E|² - (1/(2μ₀))|B|² - ρ φ + J·A` iff for every `C²` variation `(δφ, δA)`
-the pointwise Gateaux first variation `δℒ(p)` equals the exact 4-divergence boundary term
+Bundles the standing free-space and regularity hypotheses (`0 < ε₀`, `0 < μ₀`, `ContDiff ℝ 3 φ`,
+`ContDiff ℝ 3 A`, `Differentiable ℝ ρ`, `Differentiable ℝ J`) together with the localized
+first-variation stationarity condition for
+`ℒ(φ, A) = (ε₀/2)|E|² - (1/(2μ₀))|B|² - ρ φ + J·A`: for every `C²` variation `(δφ, δA)` the
+pointwise Gateaux first variation `δℒ(p)` equals the exact 4-divergence boundary term
 `∂ₜ Λ⁰(p) + ∇·Λ(p)` at every spacetime point `p`.
 This is the pointwise / localized Euler–Lagrange variational condition (not a spacetime-integrated
 action functional over compactly supported tests); neither electric Gauss's law nor the
-Ampère–Maxwell law is assumed, and both are derived from `maxwell_lagrangian_first_variation_identity`. -/
+Ampère–Maxwell law is assumed, and both are derived from
+`maxwell_lagrangian_first_variation_identity`. -/
 structure MaxwellLagrangianStationary (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
     (ρ : ScalarField3D) (J : VectorField3D) : Prop where
   eps0_pos : 0 < ε₀
