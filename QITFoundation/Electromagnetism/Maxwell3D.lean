@@ -711,7 +711,7 @@ private lemma partialDeriv_mul {f g : ScalarField3D} {p : Spacetime3D} {μ : Fin
       f p * partialDeriv μ g p + g p * partialDeriv μ f p := by
   unfold partialDeriv
   rw [fderiv_fun_mul hf hg]
-  simp [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
+  simp [smul_eq_mul]
 
 private lemma hasDerivAt_quad (a b c : ℝ) :
     HasDerivAt (fun τ : ℝ => a + b * τ + c * τ ^ 2) b 0 := by
