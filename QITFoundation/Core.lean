@@ -32,6 +32,9 @@ import AxQM.Postulates.PiTensorState
 import QITFoundation.Postulates.Uncertainty
 import QITFoundation.Postulates.Lindblad
 import QITFoundation.Bosonic.Gaussian
+import QITFoundation.Bosonic.GaussianBridge
+import QITFoundation.Thermodynamics.Boltzmann
+import QITFoundation.Electromagnetism.ChargeContinuity
 import QITFoundation.Optics.Scattering
 
 /-! Core of foundation-ax (v0.1.0 scope): postulates, operator layer, API, bosonic, dynamics. -/
