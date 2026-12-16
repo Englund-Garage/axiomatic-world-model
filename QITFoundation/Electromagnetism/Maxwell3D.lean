@@ -4,6 +4,10 @@ Released under MIT license as described in the file LICENSE.
 -/
 import QITFoundation.Electromagnetism.ChargeContinuity
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -641,5 +645,452 @@ theorem maxwellInhomogeneousEqs_nonzero_transport_inhabited (ε₀ μ₀ : ℝ)
       simp [spaceDeriv, partialDeriv]
     rw [hd0, hd1, hd2]
     ring
+
+/-! ## Variational Derivation of Inhomogeneous 3D Maxwell Equations from the Maxwell Action
+
+Defines the 3+1D Maxwell Lagrangian density
+`ℒ(φ, A) = (ε₀ / 2) |E|² - (1 / (2 μ₀)) |B|² - ρ φ + J · A`,
+its exact Gateaux first variation `δℒ = d/dτ|_{τ=0} ℒ(φ + τ δφ, A + τ δA)`,
+and the exact Noether / integration-by-parts 4-divergence boundary term `∂ₜ Λ⁰ + ∇·Λ`.
+Proves the exact Euler–Lagrange first-variation identity
+(`maxwell_lagrangian_first_variation_identity`) and derives both electric Gauss's law and the
+Ampère–Maxwell law directly from Hamilton's variational principle (`MaxwellActionStationary`),
+without assuming either inhomogeneous PDE!
+-/
+
+/-- 3D vector cross product `(u × v)` on `Fin 3 → ℝ`. -/
+def cross3D (u v : Fin 3 → ℝ) : Fin 3 → ℝ
+  | 0 => u 1 * v 2 - u 2 * v 1
+  | 1 => u 2 * v 0 - u 0 * v 2
+  | 2 => u 0 * v 1 - u 1 * v 0
+
+/-- 3+1D Maxwell Lagrangian density
+`ℒ(φ, A)(p) = (ε₀ / 2) ∑ᵢ Eᵢ² - (1 / (2 μ₀)) ∑ᵢ Bᵢ² - ρ φ + ∑ᵢ Jᵢ Aᵢ`. -/
+def maxwellLagrangianDensity (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
+    (ρ : ScalarField3D) (J : VectorField3D) (p : Spacetime3D) : ℝ :=
+  (ε₀ / 2) * (∑ i : Fin 3, (electricField φ A p i) ^ 2) -
+    (1 / (2 * μ₀)) * (∑ i : Fin 3, (magneticField A p i) ^ 2) -
+    ρ p * φ p + ∑ i : Fin 3, J p i * A p i
+
+/-- Gateaux first variation `d/dτ|_{τ=0} ℒ(φ + τ δφ, A + τ δA)(p)` of the Maxwell Lagrangian
+density along field variation `(δφ, δA)`. -/
+def maxwellLagrangianFirstVariation (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
+    (ρ : ScalarField3D) (J : VectorField3D)
+    (δφ : ScalarField3D) (δA : VectorField3D) (p : Spacetime3D) : ℝ :=
+  deriv (fun τ : ℝ =>
+    maxwellLagrangianDensity ε₀ μ₀
+      (fun q => φ q + τ * δφ q)
+      (fun q i => A q i + τ * δA q i)
+      ρ J p) 0
+
+/-- Temporal component `Λ⁰(q) = -ε₀ (E(q) · δA(q))` of the Maxwell integration-by-parts
+boundary 4-current. -/
+def maxwellBoundaryTimeComponent (ε₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
+    (δA : VectorField3D) (q : Spacetime3D) : ℝ :=
+  -ε₀ * ∑ i : Fin 3, electricField φ A q i * δA q i
+
+/-- Spatial flux `Λᵢ(q) = -ε₀ Eᵢ(q) δφ(q) + (1 / μ₀) (B(q) × δA(q))ᵢ` of the Maxwell
+integration-by-parts boundary 4-current. -/
+def maxwellBoundarySpaceFlux (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
+    (δφ : ScalarField3D) (δA : VectorField3D) (q : Spacetime3D) (i : Fin 3) : ℝ :=
+  -ε₀ * (electricField φ A q i * δφ q) +
+    (1 / μ₀) * cross3D (magneticField A q) (δA q) i
+
+/-- Exact 4-divergence `∂ₜ Λ⁰(p) + ∇·Λ(p)` arising from integration by parts in `δℒ`. -/
+def maxwellBoundaryFourDiv (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
+    (δφ : ScalarField3D) (δA : VectorField3D) (p : Spacetime3D) : ℝ :=
+  timeDeriv (maxwellBoundaryTimeComponent ε₀ φ A δA) p +
+    div3D (maxwellBoundarySpaceFlux ε₀ μ₀ φ A δφ δA) p
+
+private lemma partialDeriv_mul {f g : ScalarField3D} {p : Spacetime3D} {μ : Fin 4}
+    (hf : DifferentiableAt ℝ f p) (hg : DifferentiableAt ℝ g p) :
+    partialDeriv μ (fun q => f q * g q) p =
+      f p * partialDeriv μ g p + g p * partialDeriv μ f p := by
+  unfold partialDeriv
+  rw [fderiv_fun_mul hf hg]
+  simp [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
+
+private lemma hasDerivAt_quad (a b c : ℝ) :
+    HasDerivAt (fun τ : ℝ => a + b * τ + c * τ ^ 2) b 0 := by
+  have h1 : HasDerivAt (fun τ : ℝ => b * τ) b 0 := by
+    simpa using (hasDerivAt_id (0 : ℝ)).const_mul b
+  have h2 : HasDerivAt (fun τ : ℝ => c * τ ^ 2) 0 0 := by
+    have hp := (hasDerivAt_pow 2 (0 : ℝ)).const_mul c
+    simpa using hp
+  have h3 : HasDerivAt (fun τ : ℝ => a + b * τ + c * τ ^ 2) (0 + b + 0) 0 :=
+    ((hasDerivAt_const (0 : ℝ) a).add h1).add h2
+  simpa using h3
+
+private lemma electricField_perturbation {φ δφ : ScalarField3D} {A δA : VectorField3D}
+    {p : Spacetime3D}
+    (hφ : DifferentiableAt ℝ φ p) (hδφ : DifferentiableAt ℝ δφ p)
+    (hA : ∀ i : Fin 3, DifferentiableAt ℝ (fun q => A q i) p)
+    (hδA : ∀ i : Fin 3, DifferentiableAt ℝ (fun q => δA q i) p)
+    (τ : ℝ) (i : Fin 3) :
+    electricField (fun q => φ q + τ * δφ q) (fun q j => A q j + τ * δA q j) p i =
+      electricField φ A p i + τ * electricField δφ δA p i := by
+  unfold electricField grad3D spaceDeriv timeDeriv
+  rw [partialDeriv_add hφ (hδφ.const_mul τ), partialDeriv_const_mul τ hδφ,
+      partialDeriv_add (hA i) ((hδA i).const_mul τ), partialDeriv_const_mul τ (hδA i)]
+  ring
+
+private lemma magneticField_perturbation {A δA : VectorField3D} {p : Spacetime3D}
+    (hA : ∀ i : Fin 3, DifferentiableAt ℝ (fun q => A q i) p)
+    (hδA : ∀ i : Fin 3, DifferentiableAt ℝ (fun q => δA q i) p)
+    (τ : ℝ) (i : Fin 3) :
+    magneticField (fun q j => A q j + τ * δA q j) p i =
+      magneticField A p i + τ * magneticField δA p i := by
+  fin_cases i <;> simp only [magneticField, curl3D, spaceDeriv] <;>
+    rw [partialDeriv_add (hA _) ((hδA _).const_mul τ), partialDeriv_const_mul τ (hδA _),
+        partialDeriv_add (hA _) ((hδA _).const_mul τ), partialDeriv_const_mul τ (hδA _)] <;>
+    ring
+
+/-- **Exact Euler–Lagrange First-Variation Identity for 3+1D Electromagnetism:**
+For smooth potentials `(φ, A)` (`C³`) and smooth variations `(δφ, δA)` (`C²`), the pointwise
+Gateaux derivative `δℒ` of the Maxwell Lagrangian density decomposes identically into the
+Euler–Lagrange bulk pairing plus the exact 4-divergence boundary term `∂ₜ Λ⁰ + ∇·Λ`. -/
+theorem maxwell_lagrangian_first_variation_identity {ε₀ μ₀ : ℝ}
+    {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
+    {δφ : ScalarField3D} {δA : VectorField3D}
+    (hφ : ContDiff ℝ 3 φ) (hA : ContDiff ℝ 3 A)
+    (hδφ : ContDiff ℝ 2 δφ) (hδA : ContDiff ℝ 2 δA)
+    (p : Spacetime3D) :
+    maxwellLagrangianFirstVariation ε₀ μ₀ φ A ρ J δφ δA p =
+      (ε₀ * div3D (electricField φ A) p - ρ p) * δφ p +
+      (∑ i : Fin 3,
+        (J p i + ε₀ * timeDerivVec (electricField φ A) p i -
+          (1 / μ₀) * curl3D (magneticField A) p i) * δA p i) +
+      maxwellBoundaryFourDiv ε₀ μ₀ φ A δφ δA p := by
+  have hφd : DifferentiableAt ℝ φ p := hφ.differentiable (by norm_num) p
+  have hδφd : DifferentiableAt ℝ δφ p := hδφ.differentiable (by norm_num) p
+  have hAd : ∀ i : Fin 3, DifferentiableAt ℝ (fun q => A q i) p := fun i =>
+    (comp_contDiff hA i).differentiable (by norm_num) p
+  have hδAd : ∀ i : Fin 3, DifferentiableAt ℝ (fun q => δA q i) p := fun i =>
+    (comp_contDiff hδA i).differentiable (by norm_num) p
+  have hE2 := electricField_contDiff2 hφ hA
+  have hB2 := magneticField_contDiff2 hA
+  have hEd : ∀ i : Fin 3, DifferentiableAt ℝ (fun q => electricField φ A q i) p := fun i =>
+    (comp_contDiff hE2 i).differentiable (by norm_num) p
+  have hBd : ∀ i : Fin 3, DifferentiableAt ℝ (fun q => magneticField A q i) p := fun i =>
+    (comp_contDiff hB2 i).differentiable (by norm_num) p
+  -- Step 1: Compute the exact Gateaux derivative `δℒ` at `τ = 0` via quadratic expansion in `τ`.
+  let a : ℝ := maxwellLagrangianDensity ε₀ μ₀ φ A ρ J p
+  let b : ℝ :=
+    ε₀ * (∑ i : Fin 3, electricField φ A p i * electricField δφ δA p i) -
+      (1 / μ₀) * (∑ i : Fin 3, magneticField A p i * magneticField δA p i) -
+      ρ p * δφ p + ∑ i : Fin 3, J p i * δA p i
+  let c : ℝ :=
+    (ε₀ / 2) * (∑ i : Fin 3, (electricField δφ δA p i) ^ 2) -
+      (1 / (2 * μ₀)) * (∑ i : Fin 3, (magneticField δA p i) ^ 2)
+  have hpoly : (fun τ : ℝ =>
+      maxwellLagrangianDensity ε₀ μ₀
+        (fun q => φ q + τ * δφ q)
+        (fun q i => A q i + τ * δA q i)
+        ρ J p) = fun τ : ℝ => a + b * τ + c * τ ^ 2 := by
+    funext τ
+    unfold maxwellLagrangianDensity
+    simp only [a, b, c, maxwellLagrangianDensity,
+      electricField_perturbation hφd hδφd hAd hδAd τ,
+      magneticField_perturbation hAd hδAd τ,
+      Fin.sum_univ_three]
+    ring
+  have hvar : maxwellLagrangianFirstVariation ε₀ μ₀ φ A ρ J δφ δA p = b := by
+    unfold maxwellLagrangianFirstVariation
+    rw [hpoly]
+    exact (hasDerivAt_quad a b c).deriv
+  -- Step 2: Expand the exact 4-divergence boundary term using the Leibniz product rule.
+  have hdtΛ : timeDeriv (maxwellBoundaryTimeComponent ε₀ φ A δA) p =
+      -ε₀ * ∑ i : Fin 3,
+        (electricField φ A p i * timeDeriv (fun q => δA q i) p +
+          δA p i * timeDerivVec (electricField φ A) p i) := by
+    unfold timeDeriv maxwellBoundaryTimeComponent
+    have hsumd : DifferentiableAt ℝ
+        (fun q => ∑ i : Fin 3, electricField φ A q i * δA q i) p := by
+      refine DifferentiableAt.fun_sum fun i _ => (hEd i).mul (hδAd i)
+    rw [partialDeriv_const_mul (-ε₀) hsumd,
+        partialDeriv_sum Finset.univ (fun i q => electricField φ A q i * δA q i) p 0
+          (fun i _ => (hEd i).mul (hδAd i))]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    exact partialDeriv_mul (hEd i) (hδAd i)
+  have hdivΛ : div3D (maxwellBoundarySpaceFlux ε₀ μ₀ φ A δφ δA) p =
+      (-ε₀ * (electricField φ A p 0 * spaceDeriv 0 δφ p +
+          δφ p * spaceDeriv 0 (fun q => electricField φ A q 0) p) +
+        (1 / μ₀) * ((magneticField A p 1 * spaceDeriv 0 (fun q => δA q 2) p +
+            δA p 2 * spaceDeriv 0 (fun q => magneticField A q 1) p) -
+          (magneticField A p 2 * spaceDeriv 0 (fun q => δA q 1) p +
+            δA p 1 * spaceDeriv 0 (fun q => magneticField A q 2) p))) +
+      (-ε₀ * (electricField φ A p 1 * spaceDeriv 1 δφ p +
+          δφ p * spaceDeriv 1 (fun q => electricField φ A q 1) p) +
+        (1 / μ₀) * ((magneticField A p 2 * spaceDeriv 1 (fun q => δA q 0) p +
+            δA p 0 * spaceDeriv 1 (fun q => magneticField A q 2) p) -
+          (magneticField A p 0 * spaceDeriv 1 (fun q => δA q 2) p +
+            δA p 2 * spaceDeriv 1 (fun q => magneticField A q 0) p))) +
+      (-ε₀ * (electricField φ A p 2 * spaceDeriv 2 δφ p +
+          δφ p * spaceDeriv 2 (fun q => electricField φ A q 2) p) +
+        (1 / μ₀) * ((magneticField A p 0 * spaceDeriv 2 (fun q => δA q 1) p +
+            δA p 1 * spaceDeriv 2 (fun q => magneticField A q 0) p) -
+          (magneticField A p 1 * spaceDeriv 2 (fun q => δA q 0) p +
+            δA p 0 * spaceDeriv 2 (fun q => magneticField A q 1) p))) := by
+    unfold div3D
+    rw [Fin.sum_univ_three]
+    have h0 : spaceDeriv 0 (fun q => maxwellBoundarySpaceFlux ε₀ μ₀ φ A δφ δA q 0) p =
+        -ε₀ * (electricField φ A p 0 * spaceDeriv 0 δφ p +
+          δφ p * spaceDeriv 0 (fun q => electricField φ A q 0) p) +
+        (1 / μ₀) * ((magneticField A p 1 * spaceDeriv 0 (fun q => δA q 2) p +
+            δA p 2 * spaceDeriv 0 (fun q => magneticField A q 1) p) -
+          (magneticField A p 2 * spaceDeriv 0 (fun q => δA q 1) p +
+            δA p 1 * spaceDeriv 0 (fun q => magneticField A q 2) p)) := by
+      simp only [maxwellBoundarySpaceFlux, cross3D, spaceDeriv]
+      have hm0 : DifferentiableAt ℝ (fun q => electricField φ A q 0 * δφ q) p :=
+        (hEd 0).mul hδφd
+      have ht1 : DifferentiableAt ℝ (fun q => -ε₀ * (electricField φ A q 0 * δφ q)) p :=
+        hm0.const_mul (-ε₀)
+      have hb12 : DifferentiableAt ℝ (fun q => magneticField A q 1 * δA q 2) p :=
+        (hBd 1).mul (hδAd 2)
+      have hb21 : DifferentiableAt ℝ (fun q => magneticField A q 2 * δA q 1) p :=
+        (hBd 2).mul (hδAd 1)
+      have hc1 : DifferentiableAt ℝ
+          (fun q => magneticField A q 1 * δA q 2 - magneticField A q 2 * δA q 1) p :=
+        hb12.sub hb21
+      rw [partialDeriv_add ht1 (hc1.const_mul (1 / μ₀)),
+          partialDeriv_const_mul (-ε₀) hm0,
+          partialDeriv_const_mul (1 / μ₀) hc1,
+          partialDeriv_mul (hEd 0) hδφd,
+          partialDeriv_sub hb12 hb21,
+          partialDeriv_mul (hBd 1) (hδAd 2),
+          partialDeriv_mul (hBd 2) (hδAd 1)]
+    have h1 : spaceDeriv 1 (fun q => maxwellBoundarySpaceFlux ε₀ μ₀ φ A δφ δA q 1) p =
+        -ε₀ * (electricField φ A p 1 * spaceDeriv 1 δφ p +
+          δφ p * spaceDeriv 1 (fun q => electricField φ A q 1) p) +
+        (1 / μ₀) * ((magneticField A p 2 * spaceDeriv 1 (fun q => δA q 0) p +
+            δA p 0 * spaceDeriv 1 (fun q => magneticField A q 2) p) -
+          (magneticField A p 0 * spaceDeriv 1 (fun q => δA q 2) p +
+            δA p 2 * spaceDeriv 1 (fun q => magneticField A q 0) p)) := by
+      simp only [maxwellBoundarySpaceFlux, cross3D, spaceDeriv]
+      have hm1 : DifferentiableAt ℝ (fun q => electricField φ A q 1 * δφ q) p :=
+        (hEd 1).mul hδφd
+      have ht1 : DifferentiableAt ℝ (fun q => -ε₀ * (electricField φ A q 1 * δφ q)) p :=
+        hm1.const_mul (-ε₀)
+      have hb20 : DifferentiableAt ℝ (fun q => magneticField A q 2 * δA q 0) p :=
+        (hBd 2).mul (hδAd 0)
+      have hb02 : DifferentiableAt ℝ (fun q => magneticField A q 0 * δA q 2) p :=
+        (hBd 0).mul (hδAd 2)
+      have hc1 : DifferentiableAt ℝ
+          (fun q => magneticField A q 2 * δA q 0 - magneticField A q 0 * δA q 2) p :=
+        hb20.sub hb02
+      rw [partialDeriv_add ht1 (hc1.const_mul (1 / μ₀)),
+          partialDeriv_const_mul (-ε₀) hm1,
+          partialDeriv_const_mul (1 / μ₀) hc1,
+          partialDeriv_mul (hEd 1) hδφd,
+          partialDeriv_sub hb20 hb02,
+          partialDeriv_mul (hBd 2) (hδAd 0),
+          partialDeriv_mul (hBd 0) (hδAd 2)]
+    have h2 : spaceDeriv 2 (fun q => maxwellBoundarySpaceFlux ε₀ μ₀ φ A δφ δA q 2) p =
+        -ε₀ * (electricField φ A p 2 * spaceDeriv 2 δφ p +
+          δφ p * spaceDeriv 2 (fun q => electricField φ A q 2) p) +
+        (1 / μ₀) * ((magneticField A p 0 * spaceDeriv 2 (fun q => δA q 1) p +
+            δA p 1 * spaceDeriv 2 (fun q => magneticField A q 0) p) -
+          (magneticField A p 1 * spaceDeriv 2 (fun q => δA q 0) p +
+            δA p 0 * spaceDeriv 2 (fun q => magneticField A q 1) p)) := by
+      simp only [maxwellBoundarySpaceFlux, cross3D, spaceDeriv]
+      have hm2 : DifferentiableAt ℝ (fun q => electricField φ A q 2 * δφ q) p :=
+        (hEd 2).mul hδφd
+      have ht1 : DifferentiableAt ℝ (fun q => -ε₀ * (electricField φ A q 2 * δφ q)) p :=
+        hm2.const_mul (-ε₀)
+      have hb01 : DifferentiableAt ℝ (fun q => magneticField A q 0 * δA q 1) p :=
+        (hBd 0).mul (hδAd 1)
+      have hb10 : DifferentiableAt ℝ (fun q => magneticField A q 1 * δA q 0) p :=
+        (hBd 1).mul (hδAd 0)
+      have hc1 : DifferentiableAt ℝ
+          (fun q => magneticField A q 0 * δA q 1 - magneticField A q 1 * δA q 0) p :=
+        hb01.sub hb10
+      rw [partialDeriv_add ht1 (hc1.const_mul (1 / μ₀)),
+          partialDeriv_const_mul (-ε₀) hm2,
+          partialDeriv_const_mul (1 / μ₀) hc1,
+          partialDeriv_mul (hEd 2) hδφd,
+          partialDeriv_sub hb01 hb10,
+          partialDeriv_mul (hBd 0) (hδAd 1),
+          partialDeriv_mul (hBd 1) (hδAd 0)]
+    rw [h0, h1, h2]
+  -- Step 3: Compare `b` with Euler–Lagrange bulk + `∂ₜ Λ⁰ + ∇·Λ` (exact algebraic identity).
+  rw [hvar]
+  unfold maxwellBoundaryFourDiv
+  rw [hdtΛ, hdivΛ]
+  simp only [b, div3D, Fin.sum_univ_three, electricField, grad3D, magneticField, curl3D,
+    timeDerivVec]
+  ring
+
+/-- **Hamilton's Variational Principle for 3+1D Electromagnetism (`MaxwellActionStationary`):**
+Smooth potentials `(φ, A)` are stationary points of the Maxwell action
+`S[φ, A] = ∫ ((ε₀/2)|E|² - (1/(2μ₀))|B|² - ρ φ + J·A) d⁴x` iff for every smooth test variation
+`(δφ, δA)` (`C²`), the pointwise first variation `δℒ` equals the exact 4-divergence boundary
+term `∂ₜ Λ⁰ + ∇·Λ` (so `δS = 0` for all compactly supported variations).
+Notice neither electric Gauss's law nor the Ampère–Maxwell law is assumed; both are derived! -/
+structure MaxwellActionStationary (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
+    (ρ : ScalarField3D) (J : VectorField3D) : Prop where
+  eps0_pos : 0 < ε₀
+  mu0_pos : 0 < μ₀
+  phi_smooth : ContDiff ℝ 3 φ
+  A_smooth : ContDiff ℝ 3 A
+  rho_diff : Differentiable ℝ ρ
+  J_diff : Differentiable ℝ J
+  action_stationary : ∀ (δφ : ScalarField3D) (δA : VectorField3D),
+    ContDiff ℝ 2 δφ → ContDiff ℝ 2 δA → ∀ p : Spacetime3D,
+      maxwellLagrangianFirstVariation ε₀ μ₀ φ A ρ J δφ δA p =
+        maxwellBoundaryFourDiv ε₀ μ₀ φ A δφ δA p
+
+/-- **Variational Derivation of Inhomogeneous Maxwell PDEs:**
+Derives both electric Gauss's law (`∇·E = ρ / ε₀`) and the Ampère–Maxwell law
+(`∇×B = μ₀ J + μ₀ ε₀ ∂ₜ E`) directly from `MaxwellActionStationary` via the Euler–Lagrange
+first-variation identity (`maxwell_lagrangian_first_variation_identity`). -/
+theorem maxwellInhomogeneousEqs_of_action_stationary {ε₀ μ₀ : ℝ}
+    {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
+    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J) :
+    MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J where
+  eps0_pos := hS.eps0_pos
+  mu0_pos := hS.mu0_pos
+  phi_smooth := hS.phi_smooth
+  A_smooth := hS.A_smooth
+  rho_diff := hS.rho_diff
+  J_diff := hS.J_diff
+  gauss_electric := fun p => by
+    have hδφ : ContDiff ℝ 2 (fun _ : Spacetime3D => (1 : ℝ)) := contDiff_const
+    have hδA : ContDiff ℝ 2 (fun (_ : Spacetime3D) (_ : Fin 3) => (0 : ℝ)) := contDiff_const
+    have hid := maxwell_lagrangian_first_variation_identity
+      (ε₀ := ε₀) (μ₀ := μ₀) (ρ := ρ) (J := J) hS.phi_smooth hS.A_smooth hδφ hδA p
+    have hstat := hS.action_stationary _ _ hδφ hδA p
+    rw [hstat] at hid
+    simp only [mul_one, mul_zero, Finset.sum_const_zero, add_zero] at hid
+    have hε : ε₀ ≠ 0 := ne_of_gt hS.eps0_pos
+    have hzero : ε₀ * div3D (electricField φ A) p - ρ p = 0 := by linarith
+    field_simp [hε]
+    linarith
+  ampere_maxwell := fun p i => by
+    have hδφ : ContDiff ℝ 2 (fun _ : Spacetime3D => (0 : ℝ)) := contDiff_const
+    let δA : VectorField3D := fun _ j => if j = i then (1 : ℝ) else 0
+    have hδA : ContDiff ℝ 2 δA := contDiff_const
+    have hid := maxwell_lagrangian_first_variation_identity
+      (ε₀ := ε₀) (μ₀ := μ₀) (ρ := ρ) (J := J) hS.phi_smooth hS.A_smooth hδφ hδA p
+    have hstat := hS.action_stationary _ _ hδφ hδA p
+    rw [hstat] at hid
+    have hsum : (∑ j : Fin 3,
+        (J p j + ε₀ * timeDerivVec (electricField φ A) p j -
+          (1 / μ₀) * curl3D (magneticField A) p j) * δA p j) =
+        J p i + ε₀ * timeDerivVec (electricField φ A) p i -
+          (1 / μ₀) * curl3D (magneticField A) p i := by
+      simp [δA]
+    rw [hsum] at hid
+    simp only [mul_zero, zero_add] at hid
+    have hμ : μ₀ ≠ 0 := ne_of_gt hS.mu0_pos
+    have hzero : J p i + ε₀ * timeDerivVec (electricField φ A) p i -
+        (1 / μ₀) * curl3D (magneticField A) p i = 0 := by linarith
+    have hmul := congrArg (fun x => μ₀ * x) hzero
+    field_simp [hμ] at hmul
+    linarith
+
+/-- Converse: any solution of `MaxwellInhomogeneousEqs` is stationary for the Maxwell action. -/
+theorem maxwellActionStationary_of_inhomogeneousEqs {ε₀ μ₀ : ℝ}
+    {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
+    (hM : MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J) :
+    MaxwellActionStationary ε₀ μ₀ φ A ρ J where
+  eps0_pos := hM.eps0_pos
+  mu0_pos := hM.mu0_pos
+  phi_smooth := hM.phi_smooth
+  A_smooth := hM.A_smooth
+  rho_diff := hM.rho_diff
+  J_diff := hM.J_diff
+  action_stationary := fun δφ δA hδφ hδA p => by
+    rw [maxwell_lagrangian_first_variation_identity hM.phi_smooth hM.A_smooth hδφ hδA p]
+    have hε : ε₀ ≠ 0 := ne_of_gt hM.eps0_pos
+    have hμ : μ₀ ≠ 0 := ne_of_gt hM.mu0_pos
+    have hg : ε₀ * div3D (electricField φ A) p - ρ p = 0 := by
+      rw [hM.gauss_electric p]
+      field_simp [hε]
+      ring
+    have ha : ∀ i : Fin 3,
+        J p i + ε₀ * timeDerivVec (electricField φ A) p i -
+          (1 / μ₀) * curl3D (magneticField A) p i = 0 := fun i => by
+      rw [hM.ampere_maxwell p i]
+      field_simp [hμ]
+      ring
+    simp only [hg, ha, zero_mul, Finset.sum_const_zero, add_zero, zero_add]
+
+/-- Exact equivalence between Hamilton's variational principle (`MaxwellActionStationary`) and
+the inhomogeneous 3D Maxwell PDEs (`MaxwellInhomogeneousEqs`). -/
+theorem maxwellActionStationary_iff_inhomogeneousEqs {ε₀ μ₀ : ℝ}
+    {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D} :
+    MaxwellActionStationary ε₀ μ₀ φ A ρ J ↔ MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J :=
+  ⟨maxwellInhomogeneousEqs_of_action_stationary, maxwellActionStationary_of_inhomogeneousEqs⟩
+
+/-- **Theorem V1 (All Four 3D Maxwell Equations + Continuity Derived from Action Stationarity):**
+Derives electric Gauss and Ampère–Maxwell from `MaxwellActionStationary` (Hamilton's principle),
+magnetic Gauss and Faraday from smooth potentials `(φ, A)`, plus local charge continuity and
+divergence-free total current. -/
+theorem maxwell_em_fields_from_action_stationary_3d {ε₀ μ₀ : ℝ}
+    {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
+    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
+    div3D (electricField φ A) p = ρ p / ε₀ ∧
+    div3D (magneticField A) p = 0 ∧
+    (∀ i : Fin 3, curl3D (magneticField A) p i =
+      μ₀ * J p i + μ₀ * ε₀ * timeDerivVec (electricField φ A) p i) ∧
+    (∀ i : Fin 3, curl3D (electricField φ A) p i = -timeDerivVec (magneticField A) p i) ∧
+    timeDeriv ρ p + div3D J p = 0 ∧
+    div3D (fun q i => J q i + ε₀ * timeDerivVec (electricField φ A) q i) p = 0 :=
+  maxwell_em_fields_from_potential_3d (maxwellInhomogeneousEqs_of_action_stationary hS) p
+
+/-- **Theorem V2 (Local Charge Continuity Derived from Maxwell Action Stationarity).** -/
+theorem maxwell_charge_continuity_of_action_stationary_3d {ε₀ μ₀ : ℝ}
+    {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
+    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
+    timeDeriv ρ p + div3D J p = 0 :=
+  maxwell_charge_continuity_3d (maxwellInhomogeneousEqs_of_action_stationary hS) p
+
+/-- **Theorem V3 (Divergence-Free Total Current Derived from Maxwell Action Stationarity).** -/
+theorem maxwell_total_current_div_free_of_action_stationary_3d {ε₀ μ₀ : ℝ}
+    {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
+    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
+    div3D (fun q i => J q i + ε₀ * timeDerivVec (electricField φ A) q i) p = 0 :=
+  maxwell_total_current_div_free_3d (maxwellInhomogeneousEqs_of_action_stationary hS) p
+
+/-- **Theorem V4 (Discrete Control-Volume Continuity ↔ Quantum Ehrenfest KCL from Action
+Stationarity).** -/
+theorem control_volume_action_stationary_kcl_correspondence {S : AxQM.QSystem} {m n : ℕ}
+    {ε₀ μ₀ : ℝ} {φ : ScalarField3D} {A : VectorField3D}
+    {ρ : ScalarField3D} {J : VectorField3D}
+    (H Q Q_node : AxQM.Observable S) (Q_branch : Fin m → AxQM.Observable S)
+    (ψ : AxQM.PureState S) (t : ℝ)
+    (hcomm : H.op * Q.op = Q.op * H.op)
+    (hpart : Q.op = Q_node.op + ∑ b : Fin m, (Q_branch b).op)
+    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J)
+    (vol : Fin n → ℝ) (pts : Fin n → Spacetime3D)
+    (hn : 0 < n)
+    (hvol : ∀ k : Fin n, 0 < vol k)
+    (hsync : ∀ k : Fin n, pts k 0 = t)
+    (hnode : (∑ k : Fin n, vol k * timeDeriv ρ (pts k)) = ehrenfestCurrent H Q_node ψ t) :
+    (∑ k : Fin n, vol k * timeDeriv ρ (pts k)) + (∑ k : Fin n, vol k * div3D J (pts k)) = 0 ∧
+    (∑ k : Fin n, vol k * div3D J (pts k)) = ∑ b : Fin m, ehrenfestCurrent H (Q_branch b) ψ t :=
+  control_volume_fields_kcl_correspondence H Q Q_node Q_branch ψ t hcomm hpart
+    (maxwellInhomogeneousEqs_of_action_stationary hS) vol pts hn hvol hsync hnode
+
+/-- Non-vacuity witness 1 for `MaxwellActionStationary`: free-space vacuum solution. -/
+theorem maxwellActionStationary_vacuum_inhabited (ε₀ μ₀ : ℝ) (hε : 0 < ε₀) (hμ : 0 < μ₀) :
+    MaxwellActionStationary ε₀ μ₀
+      (fun _ => 0) (fun _ _ => 0) (fun _ => 0) (fun _ _ => 0) :=
+  maxwellActionStationary_of_inhomogeneousEqs
+    (maxwellInhomogeneousEqs_vacuum_inhabited ε₀ μ₀ hε hμ)
+
+/-- Non-vacuity witness 2 for `MaxwellActionStationary`: explicit nonzero-field,
+nonzero-charge-transport solution (`∂ₜ ρ = -ε₀ ≠ 0`, `∇·J = ε₀ ≠ 0`). -/
+theorem maxwellActionStationary_nonzero_transport_inhabited (ε₀ μ₀ : ℝ)
+    (hε : 0 < ε₀) (hμ : 0 < μ₀) :
+    let φ : ScalarField3D := fun p => p 0 * (p 1) ^ 2 / 2
+    let A : VectorField3D := fun _ _ => 0
+    let ρ : ScalarField3D := fun p => -ε₀ * p 0
+    let J : VectorField3D := fun p i => if i = 0 then ε₀ * p 1 else 0
+    MaxwellActionStationary ε₀ μ₀ φ A ρ J ∧
+    ∀ p : Spacetime3D, timeDeriv ρ p = -ε₀ ∧ div3D J p = ε₀ := by
+  have h := maxwellInhomogeneousEqs_nonzero_transport_inhabited ε₀ μ₀ hε hμ
+  exact ⟨maxwellActionStationary_of_inhomogeneousEqs h.1, h.2⟩
 
 end QITFoundation.Electromagnetism.Maxwell3D
