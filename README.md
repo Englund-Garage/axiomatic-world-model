@@ -1,5 +1,14 @@
 # foundation-ax
 
+
+## Governing Role: Tier-1 Minimal Pinned Trusted Computing Base (TCB) / Proof-Carrying Code
+
+`Englund-Garage/axiomatic-world-model` serves as a **Tier-1 Minimal Pinned TCB** foundation library in the **Trusted Computing Base (TCB) / Proof-Carrying Code** architecture for formal science & engineering:
+
+- **Minimal Pinned TCB Role:** This repository provides pinned quantum-information postulates (`QITFoundation` / `AxQMLib`), Hilbert-space observables, Heisenberg dynamics, and canonical truth indexed in `neo4j-shared`. Every exported declaration MUST compile with **zero `sorry`** and depend exclusively on Lean's standard axioms (`[propext, Classical.choice, Quot.sound]`; no `Lean.ofReduceBool` / `native_decide`, no unreviewed axioms), with pinned `lean-toolchain` and `lake-manifest.json`.
+- **Canonical Truth for Downstream Proof-Carrying Code:** Downstream engineering, physics digital-twin, and bounty repositories (e.g., `Englund-Garage/LeanEDA`, `nonlocally/market`) consume this library as pinned TCB truth to build `specialUnitaryGroup`-style **Locked Foundation Bundles** (Gate E2 — zero ad-hoc un-derived formula `def`s) indexed in **`neo4j-shared`**.
+- **Untrusted Search, Zero-Trust Kernel Checking:** External solvers, simulators, and LLM formalization agents sit outside the TCB; Lean's kernel is the sole certifier of every theorem admitted here.
+
 Quantum-information foundations in Lean 4, built on the postulates of quantum mechanics as
 formalized in [AxQMLib](https://github.com/Axiomatic-AI/AxQMLib).
 
