@@ -646,16 +646,19 @@ theorem maxwellInhomogeneousEqs_nonzero_transport_inhabited (ε₀ μ₀ : ℝ)
     rw [hd0, hd1, hd2]
     ring
 
-/-! ## Variational Derivation of Inhomogeneous 3D Maxwell Equations from the Maxwell Action
+/-! ## Local Variational Derivation of Inhomogeneous 3D Maxwell PDEs from the Maxwell Lagrangian
 
 Defines the 3+1D Maxwell Lagrangian density
 `ℒ(φ, A) = (ε₀ / 2) |E|² - (1 / (2 μ₀)) |B|² - ρ φ + J · A`,
 its exact Gateaux first variation `δℒ = d/dτ|_{τ=0} ℒ(φ + τ δφ, A + τ δA)`,
 and the exact Noether / integration-by-parts 4-divergence boundary term `∂ₜ Λ⁰ + ∇·Λ`.
-Proves the exact Euler–Lagrange first-variation identity
+Proves the exact off-shell Euler–Lagrange first-variation identity
 (`maxwell_lagrangian_first_variation_identity`) and derives both electric Gauss's law and the
-Ampère–Maxwell law directly from Hamilton's variational principle (`MaxwellActionStationary`),
-without assuming either inhomogeneous PDE!
+Ampère–Maxwell law directly from the **local variational stationarity condition**
+(`MaxwellLagrangianStationary`: `δℒ(p) = ∂ₜ Λ⁰(p) + ∇·Λ(p)` pointwise for all `C²` variations
+`(δφ, δA)` — i.e. the localized first-variation condition that `δℒ` is an exact 4-divergence
+without assuming either inhomogeneous PDE or performing an integrated compact-support
+localization step).
 -/
 
 /-- 3D vector cross product `(u × v)` on `Fin 3 → ℝ`. -/
@@ -921,13 +924,16 @@ theorem maxwell_lagrangian_first_variation_identity {ε₀ μ₀ : ℝ}
     timeDerivVec]
   ring
 
-/-- **Hamilton's Variational Principle for 3+1D Electromagnetism (`MaxwellActionStationary`):**
-Smooth potentials `(φ, A)` are stationary points of the Maxwell action
-`S[φ, A] = ∫ ((ε₀/2)|E|² - (1/(2μ₀))|B|² - ρ φ + J·A) d⁴x` iff for every smooth test variation
-`(δφ, δA)` (`C²`), the pointwise first variation `δℒ` equals the exact 4-divergence boundary
-term `∂ₜ Λ⁰ + ∇·Λ` (so `δS = 0` for all compactly supported variations).
-Notice neither electric Gauss's law nor the Ampère–Maxwell law is assumed; both are derived! -/
-structure MaxwellActionStationary (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
+/-- **Local Variational Stationarity of the 3+1D Maxwell Lagrangian Density
+(`MaxwellLagrangianStationary`):**
+Smooth potentials `(φ, A)` satisfy the localized first-variation stationarity condition for
+`ℒ(φ, A) = (ε₀/2)|E|² - (1/(2μ₀))|B|² - ρ φ + J·A` iff for every `C²` variation `(δφ, δA)`
+the pointwise Gateaux first variation `δℒ(p)` equals the exact 4-divergence boundary term
+`∂ₜ Λ⁰(p) + ∇·Λ(p)` at every spacetime point `p`.
+This is the pointwise / localized Euler–Lagrange variational condition (not a spacetime-integrated
+action functional over compactly supported tests); neither electric Gauss's law nor the
+Ampère–Maxwell law is assumed, and both are derived from `maxwell_lagrangian_first_variation_identity`. -/
+structure MaxwellLagrangianStationary (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : VectorField3D)
     (ρ : ScalarField3D) (J : VectorField3D) : Prop where
   eps0_pos : 0 < ε₀
   mu0_pos : 0 < μ₀
@@ -935,18 +941,18 @@ structure MaxwellActionStationary (ε₀ μ₀ : ℝ) (φ : ScalarField3D) (A : 
   A_smooth : ContDiff ℝ 3 A
   rho_diff : Differentiable ℝ ρ
   J_diff : Differentiable ℝ J
-  action_stationary : ∀ (δφ : ScalarField3D) (δA : VectorField3D),
+  lagrangian_stationary : ∀ (δφ : ScalarField3D) (δA : VectorField3D),
     ContDiff ℝ 2 δφ → ContDiff ℝ 2 δA → ∀ p : Spacetime3D,
       maxwellLagrangianFirstVariation ε₀ μ₀ φ A ρ J δφ δA p =
         maxwellBoundaryFourDiv ε₀ μ₀ φ A δφ δA p
 
-/-- **Variational Derivation of Inhomogeneous Maxwell PDEs:**
+/-- **Local Variational Derivation of Inhomogeneous Maxwell PDEs:**
 Derives both electric Gauss's law (`∇·E = ρ / ε₀`) and the Ampère–Maxwell law
-(`∇×B = μ₀ J + μ₀ ε₀ ∂ₜ E`) directly from `MaxwellActionStationary` via the Euler–Lagrange
-first-variation identity (`maxwell_lagrangian_first_variation_identity`). -/
-theorem maxwellInhomogeneousEqs_of_action_stationary {ε₀ μ₀ : ℝ}
+(`∇×B = μ₀ J + μ₀ ε₀ ∂ₜ E`) directly from `MaxwellLagrangianStationary` via the off-shell
+Euler–Lagrange first-variation identity (`maxwell_lagrangian_first_variation_identity`). -/
+theorem maxwellInhomogeneousEqs_of_lagrangian_stationary {ε₀ μ₀ : ℝ}
     {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
-    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J) :
+    (hS : MaxwellLagrangianStationary ε₀ μ₀ φ A ρ J) :
     MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J where
   eps0_pos := hS.eps0_pos
   mu0_pos := hS.mu0_pos
@@ -959,7 +965,7 @@ theorem maxwellInhomogeneousEqs_of_action_stationary {ε₀ μ₀ : ℝ}
     have hδA : ContDiff ℝ 2 (fun (_ : Spacetime3D) (_ : Fin 3) => (0 : ℝ)) := contDiff_const
     have hid := maxwell_lagrangian_first_variation_identity
       (ε₀ := ε₀) (μ₀ := μ₀) (ρ := ρ) (J := J) hS.phi_smooth hS.A_smooth hδφ hδA p
-    have hstat := hS.action_stationary _ _ hδφ hδA p
+    have hstat := hS.lagrangian_stationary _ _ hδφ hδA p
     rw [hstat] at hid
     simp only [mul_one, mul_zero, Finset.sum_const_zero, add_zero] at hid
     have hε : ε₀ ≠ 0 := ne_of_gt hS.eps0_pos
@@ -972,7 +978,7 @@ theorem maxwellInhomogeneousEqs_of_action_stationary {ε₀ μ₀ : ℝ}
     have hδA : ContDiff ℝ 2 δA := contDiff_const
     have hid := maxwell_lagrangian_first_variation_identity
       (ε₀ := ε₀) (μ₀ := μ₀) (ρ := ρ) (J := J) hS.phi_smooth hS.A_smooth hδφ hδA p
-    have hstat := hS.action_stationary _ _ hδφ hδA p
+    have hstat := hS.lagrangian_stationary _ _ hδφ hδA p
     rw [hstat] at hid
     have hsum : (∑ j : Fin 3,
         (J p j + ε₀ * timeDerivVec (electricField φ A) p j -
@@ -989,18 +995,18 @@ theorem maxwellInhomogeneousEqs_of_action_stationary {ε₀ μ₀ : ℝ}
     field_simp [hμ] at hmul
     linarith
 
-/-- Converse: any solution of `MaxwellInhomogeneousEqs` is stationary for the Maxwell action. -/
-theorem maxwellActionStationary_of_inhomogeneousEqs {ε₀ μ₀ : ℝ}
+/-- Converse: any solution of `MaxwellInhomogeneousEqs` satisfies `MaxwellLagrangianStationary`. -/
+theorem maxwellLagrangianStationary_of_inhomogeneousEqs {ε₀ μ₀ : ℝ}
     {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
     (hM : MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J) :
-    MaxwellActionStationary ε₀ μ₀ φ A ρ J where
+    MaxwellLagrangianStationary ε₀ μ₀ φ A ρ J where
   eps0_pos := hM.eps0_pos
   mu0_pos := hM.mu0_pos
   phi_smooth := hM.phi_smooth
   A_smooth := hM.A_smooth
   rho_diff := hM.rho_diff
   J_diff := hM.J_diff
-  action_stationary := fun δφ δA hδφ hδA p => by
+  lagrangian_stationary := fun δφ δA hδφ hδA p => by
     rw [maxwell_lagrangian_first_variation_identity hM.phi_smooth hM.A_smooth hδφ hδA p]
     have hε : ε₀ ≠ 0 := ne_of_gt hM.eps0_pos
     have hμ : μ₀ ≠ 0 := ne_of_gt hM.mu0_pos
@@ -1016,20 +1022,22 @@ theorem maxwellActionStationary_of_inhomogeneousEqs {ε₀ μ₀ : ℝ}
       ring
     simp only [hg, ha, zero_mul, Finset.sum_const_zero, add_zero, zero_add]
 
-/-- Exact equivalence between Hamilton's variational principle (`MaxwellActionStationary`) and
-the inhomogeneous 3D Maxwell PDEs (`MaxwellInhomogeneousEqs`). -/
-theorem maxwellActionStationary_iff_inhomogeneousEqs {ε₀ μ₀ : ℝ}
+/-- Exact equivalence between the local Euler–Lagrange first-variation condition
+(`MaxwellLagrangianStationary`) and the inhomogeneous 3D Maxwell PDEs
+(`MaxwellInhomogeneousEqs`). -/
+theorem maxwellLagrangianStationary_iff_inhomogeneousEqs {ε₀ μ₀ : ℝ}
     {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D} :
-    MaxwellActionStationary ε₀ μ₀ φ A ρ J ↔ MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J :=
-  ⟨maxwellInhomogeneousEqs_of_action_stationary, maxwellActionStationary_of_inhomogeneousEqs⟩
+    MaxwellLagrangianStationary ε₀ μ₀ φ A ρ J ↔ MaxwellInhomogeneousEqs ε₀ μ₀ φ A ρ J :=
+  ⟨maxwellInhomogeneousEqs_of_lagrangian_stationary,
+   maxwellLagrangianStationary_of_inhomogeneousEqs⟩
 
-/-- **Theorem V1 (All Four 3D Maxwell Equations + Continuity Derived from Action Stationarity):**
-Derives electric Gauss and Ampère–Maxwell from `MaxwellActionStationary` (Hamilton's principle),
-magnetic Gauss and Faraday from smooth potentials `(φ, A)`, plus local charge continuity and
-divergence-free total current. -/
-theorem maxwell_em_fields_from_action_stationary_3d {ε₀ μ₀ : ℝ}
+/-- **Theorem V1 (All Four 3D Maxwell Equations + Continuity from Local Lagrangian Stationarity):**
+Derives electric Gauss and Ampère–Maxwell from `MaxwellLagrangianStationary`, magnetic Gauss and
+Faraday from smooth potentials `(φ, A)`, plus local charge continuity and divergence-free total
+current. -/
+theorem maxwell_em_fields_from_lagrangian_stationary_3d {ε₀ μ₀ : ℝ}
     {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
-    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
+    (hS : MaxwellLagrangianStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
     div3D (electricField φ A) p = ρ p / ε₀ ∧
     div3D (magneticField A) p = 0 ∧
     (∀ i : Fin 3, curl3D (magneticField A) p i =
@@ -1037,32 +1045,32 @@ theorem maxwell_em_fields_from_action_stationary_3d {ε₀ μ₀ : ℝ}
     (∀ i : Fin 3, curl3D (electricField φ A) p i = -timeDerivVec (magneticField A) p i) ∧
     timeDeriv ρ p + div3D J p = 0 ∧
     div3D (fun q i => J q i + ε₀ * timeDerivVec (electricField φ A) q i) p = 0 :=
-  maxwell_em_fields_from_potential_3d (maxwellInhomogeneousEqs_of_action_stationary hS) p
+  maxwell_em_fields_from_potential_3d (maxwellInhomogeneousEqs_of_lagrangian_stationary hS) p
 
-/-- **Theorem V2 (Local Charge Continuity Derived from Maxwell Action Stationarity).** -/
-theorem maxwell_charge_continuity_of_action_stationary_3d {ε₀ μ₀ : ℝ}
+/-- **Theorem V2 (Local Charge Continuity from Local Lagrangian Stationarity).** -/
+theorem maxwell_charge_continuity_of_lagrangian_stationary_3d {ε₀ μ₀ : ℝ}
     {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
-    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
+    (hS : MaxwellLagrangianStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
     timeDeriv ρ p + div3D J p = 0 :=
-  maxwell_charge_continuity_3d (maxwellInhomogeneousEqs_of_action_stationary hS) p
+  maxwell_charge_continuity_3d (maxwellInhomogeneousEqs_of_lagrangian_stationary hS) p
 
-/-- **Theorem V3 (Divergence-Free Total Current Derived from Maxwell Action Stationarity).** -/
-theorem maxwell_total_current_div_free_of_action_stationary_3d {ε₀ μ₀ : ℝ}
+/-- **Theorem V3 (Divergence-Free Total Current from Local Lagrangian Stationarity).** -/
+theorem maxwell_total_current_div_free_of_lagrangian_stationary_3d {ε₀ μ₀ : ℝ}
     {φ : ScalarField3D} {A : VectorField3D} {ρ : ScalarField3D} {J : VectorField3D}
-    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
+    (hS : MaxwellLagrangianStationary ε₀ μ₀ φ A ρ J) (p : Spacetime3D) :
     div3D (fun q i => J q i + ε₀ * timeDerivVec (electricField φ A) q i) p = 0 :=
-  maxwell_total_current_div_free_3d (maxwellInhomogeneousEqs_of_action_stationary hS) p
+  maxwell_total_current_div_free_3d (maxwellInhomogeneousEqs_of_lagrangian_stationary hS) p
 
-/-- **Theorem V4 (Discrete Control-Volume Continuity ↔ Quantum Ehrenfest KCL from Action
-Stationarity).** -/
-theorem control_volume_action_stationary_kcl_correspondence {S : AxQM.QSystem} {m n : ℕ}
+/-- **Theorem V4 (Discrete Control-Volume Continuity ↔ Quantum Ehrenfest KCL from Local
+Lagrangian Stationarity).** -/
+theorem control_volume_lagrangian_stationary_kcl_correspondence {S : AxQM.QSystem} {m n : ℕ}
     {ε₀ μ₀ : ℝ} {φ : ScalarField3D} {A : VectorField3D}
     {ρ : ScalarField3D} {J : VectorField3D}
     (H Q Q_node : AxQM.Observable S) (Q_branch : Fin m → AxQM.Observable S)
     (ψ : AxQM.PureState S) (t : ℝ)
     (hcomm : H.op * Q.op = Q.op * H.op)
     (hpart : Q.op = Q_node.op + ∑ b : Fin m, (Q_branch b).op)
-    (hS : MaxwellActionStationary ε₀ μ₀ φ A ρ J)
+    (hS : MaxwellLagrangianStationary ε₀ μ₀ φ A ρ J)
     (vol : Fin n → ℝ) (pts : Fin n → Spacetime3D)
     (hn : 0 < n)
     (hvol : ∀ k : Fin n, 0 < vol k)
@@ -1071,26 +1079,26 @@ theorem control_volume_action_stationary_kcl_correspondence {S : AxQM.QSystem} {
     (∑ k : Fin n, vol k * timeDeriv ρ (pts k)) + (∑ k : Fin n, vol k * div3D J (pts k)) = 0 ∧
     (∑ k : Fin n, vol k * div3D J (pts k)) = ∑ b : Fin m, ehrenfestCurrent H (Q_branch b) ψ t :=
   control_volume_fields_kcl_correspondence H Q Q_node Q_branch ψ t hcomm hpart
-    (maxwellInhomogeneousEqs_of_action_stationary hS) vol pts hn hvol hsync hnode
+    (maxwellInhomogeneousEqs_of_lagrangian_stationary hS) vol pts hn hvol hsync hnode
 
-/-- Non-vacuity witness 1 for `MaxwellActionStationary`: free-space vacuum solution. -/
-theorem maxwellActionStationary_vacuum_inhabited (ε₀ μ₀ : ℝ) (hε : 0 < ε₀) (hμ : 0 < μ₀) :
-    MaxwellActionStationary ε₀ μ₀
+/-- Non-vacuity witness 1 for `MaxwellLagrangianStationary`: free-space vacuum solution. -/
+theorem maxwellLagrangianStationary_vacuum_inhabited (ε₀ μ₀ : ℝ) (hε : 0 < ε₀) (hμ : 0 < μ₀) :
+    MaxwellLagrangianStationary ε₀ μ₀
       (fun _ => 0) (fun _ _ => 0) (fun _ => 0) (fun _ _ => 0) :=
-  maxwellActionStationary_of_inhomogeneousEqs
+  maxwellLagrangianStationary_of_inhomogeneousEqs
     (maxwellInhomogeneousEqs_vacuum_inhabited ε₀ μ₀ hε hμ)
 
-/-- Non-vacuity witness 2 for `MaxwellActionStationary`: explicit nonzero-field,
+/-- Non-vacuity witness 2 for `MaxwellLagrangianStationary`: explicit nonzero-field,
 nonzero-charge-transport solution (`∂ₜ ρ = -ε₀ ≠ 0`, `∇·J = ε₀ ≠ 0`). -/
-theorem maxwellActionStationary_nonzero_transport_inhabited (ε₀ μ₀ : ℝ)
+theorem maxwellLagrangianStationary_nonzero_transport_inhabited (ε₀ μ₀ : ℝ)
     (hε : 0 < ε₀) (hμ : 0 < μ₀) :
     let φ : ScalarField3D := fun p => p 0 * (p 1) ^ 2 / 2
     let A : VectorField3D := fun _ _ => 0
     let ρ : ScalarField3D := fun p => -ε₀ * p 0
     let J : VectorField3D := fun p i => if i = 0 then ε₀ * p 1 else 0
-    MaxwellActionStationary ε₀ μ₀ φ A ρ J ∧
+    MaxwellLagrangianStationary ε₀ μ₀ φ A ρ J ∧
     ∀ p : Spacetime3D, timeDeriv ρ p = -ε₀ ∧ div3D J p = ε₀ := by
   have h := maxwellInhomogeneousEqs_nonzero_transport_inhabited ε₀ μ₀ hε hμ
-  exact ⟨maxwellActionStationary_of_inhomogeneousEqs h.1, h.2⟩
+  exact ⟨maxwellLagrangianStationary_of_inhomogeneousEqs h.1, h.2⟩
 
 end QITFoundation.Electromagnetism.Maxwell3D
