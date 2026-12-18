@@ -16,6 +16,10 @@ silently collapse to `True` or `False`:
 * `Native.Fock.IsThermal` (`τ_1` thermal state witness vs. vacuum mismatch counterexample)
 * `Native.Fock.IsBSOutput` (beam-splitter output existence vs. mismatched-energy counterexample)
 * `Native.Fock.FiniteEnergy` (thermal finite-energy state vs. heavy-tailed `1/((k+1)(k+2))` state)
+* `QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState` (signed cross-covariance `(σ_x, σ_x + σ_y)` witness vs. uncorrelated `(σ_x, σ_y)` counterexample)
+* `QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity` & `johnsonNyquistCurrentNoiseSq` (Boltzmann stationary witness vs. distinct population & pinned ordered resistance anti-monotonicity)
+* `QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent` (conserved U(1) charge zero current vs. non-commuting Pauli nonzero current)
+* `QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs` & `MaxwellLagrangianStationary` (pinned nonzero-transport 3D solution vs. Gauss-law and Gauss-valid Ampère-law rejections)
 
 Also validates every registered witness/counterexample pair in the elaborated `Environment` for
 axiom cleanliness (no `sorryAx`, no `ofReduceBool`, no custom axioms), genuine predicate reference,
@@ -723,6 +727,265 @@ theorem gaussianPassiveComplex_counterexample_col_gram_holds :
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two]
 
+/-! ## 14. Gaussian–AxQM Bridge (`QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState`) -/
+
+private theorem pauliX_icomm_pauliY_op :
+    (pauliXObservable.icomm pauliYObservable).op = (-2 : ℂ) • pauliZObservable.op := by
+  have hmat : Complex.I • (Concrete.pauliX * Concrete.pauliY - Concrete.pauliY * Concrete.pauliX) =
+      (-2 : ℂ) • Concrete.pauliZ := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [Concrete.pauliX, Concrete.pauliY, Concrete.pauliZ]
+    · apply Complex.ext <;> simp; norm_num
+    · apply Complex.ext <;> simp; norm_num
+  have hc := congrArg (Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin 2)) hmat
+  simp only [map_sub, map_mul, map_smul, ← pauliXObservable_op, ← pauliYObservable_op,
+    ← pauliZObservable_op] at hc
+  exact hc
+
+private theorem pauliX_icomm_pauliY_exp_ket0 :
+    (qubitBasis 0).expectation (pauliXObservable.icomm pauliYObservable) = -2 := by
+  rw [PureState.expectation_eq_re_inner, pauliX_icomm_pauliY_op, smul_apply,
+    pauliZObservable_op_apply_qubitBasis 0, Fin.val_zero, pow_zero, one_smul, inner_smul_right,
+    qubitBasis_inner_qubitBasis 0 0]
+  simp
+
+private def pauliXPlusYObservable : Observable qubit where
+  op := pauliXObservable.op + pauliYObservable.op
+  selfAdjoint := by
+    rw [IsSelfAdjoint, star_add, pauliXObservable.selfAdjoint.star_eq,
+      pauliYObservable.selfAdjoint.star_eq]
+
+theorem gaussianBridge_witness :
+    ∃ (S : QSystem.{0}) (ψ : PureState S) (Q P : Observable S)
+      (hccr : (2 : ℝ) ≤ |ψ.expectation (Q.icomm P)|),
+      (QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState ψ Q P hccr).cov
+        (Sum.inl 0) (Sum.inr 0) = 1 := by
+  have hicomm_eq :
+      (pauliXObservable.icomm pauliXPlusYObservable).op =
+        (pauliXObservable.icomm pauliYObservable).op := by
+    change Complex.I • (pauliXObservable.op * (pauliXObservable.op + pauliYObservable.op) -
+        (pauliXObservable.op + pauliYObservable.op) * pauliXObservable.op) =
+      Complex.I • (pauliXObservable.op * pauliYObservable.op -
+        pauliYObservable.op * pauliXObservable.op)
+    rw [mul_add, add_mul]
+    congr 1
+    abel
+  have hexp_icomm :
+      (qubitBasis 0).expectation (pauliXObservable.icomm pauliXPlusYObservable) = -2 := by
+    rw [PureState.expectation_eq_re_inner, hicomm_eq, ← PureState.expectation_eq_re_inner,
+      pauliX_icomm_pauliY_exp_ket0]
+  have hccr :
+      (2 : ℝ) ≤ |(qubitBasis 0).expectation (pauliXObservable.icomm pauliXPlusYObservable)| := by
+    rw [hexp_icomm]
+    norm_num
+  refine ⟨qubit, qubitBasis 0, pauliXObservable, pauliXPlusYObservable, hccr, ?_⟩
+  have hexp_XY : (qubitBasis 0).expectation pauliXPlusYObservable = 0 := by
+    have hx : (⟪(qubitBasis 0).vec, pauliXObservable.op (qubitBasis 0).vec⟫_ℂ).re = 0 := by
+      have hp := pauliX_exp_ket0
+      rw [PureState.expectation_eq_re_inner] at hp
+      exact hp
+    have hy : (⟪(qubitBasis 0).vec, pauliYObservable.op (qubitBasis 0).vec⟫_ℂ).re = 0 := by
+      have hp := pauliY_exp_ket0
+      rw [PureState.expectation_eq_re_inner] at hp
+      exact hp
+    rw [PureState.expectation_eq_re_inner]
+    change (⟪(qubitBasis 0).vec, (pauliXObservable.op + pauliYObservable.op) (qubitBasis 0).vec⟫_ℂ).re = 0
+    rw [add_apply, inner_add_right, Complex.add_re, hx, hy, add_zero]
+  have hanti_op :
+      (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliXPlusYObservable).op =
+        (2 : ℂ) • (1 : qubit.space →L[ℂ] qubit.space) := by
+    rw [QITFoundation.Uncertainty.Observable.anticomm_op]
+    change pauliXObservable.op * (pauliXObservable.op + pauliYObservable.op) +
+        (pauliXObservable.op + pauliYObservable.op) * pauliXObservable.op = _
+    rw [mul_add, add_mul, pauliXObservable_op_mul_self]
+    have hac := pauliXObservable_op_anticomm_pauliYObservable_op
+    have hsum : (1 : qubit.space →L[ℂ] qubit.space) +
+        pauliXObservable.op * pauliYObservable.op +
+        (1 + pauliYObservable.op * pauliXObservable.op) =
+        (1 + 1) + (pauliXObservable.op * pauliYObservable.op +
+          pauliYObservable.op * pauliXObservable.op) := by abel
+    rw [hsum, hac, neg_add_cancel, add_zero, two_smul]
+  have hanti_exp :
+      (qubitBasis 0).expectation
+        (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliXPlusYObservable) = 2 := by
+    rw [PureState.expectation_eq_re_inner, hanti_op, smul_apply, one_apply_eq_self,
+      inner_smul_right, inner_self_eq_norm_sq_to_K, (qubitBasis 0).normalized]
+    simp
+  simp only [QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState,
+    QITFoundation.Bosonic.GaussianBridge.singleModeGaussianOfBounds,
+    Matrix.fromBlocks_apply₁₂, Matrix.diagonal_apply_eq]
+  rw [QITFoundation.Uncertainty.covariance, hanti_exp, pauliX_exp_ket0, hexp_XY]
+  norm_num
+
+theorem gaussianBridge_counterexample :
+    ∃ (S : QSystem.{0}) (ψ : PureState S) (Q P : Observable S)
+      (hccr : (2 : ℝ) ≤ |ψ.expectation (Q.icomm P)|),
+      (QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState ψ Q P hccr).cov
+        (Sum.inl 0) (Sum.inr 0) ≠ 1 := by
+  have hccr : (2 : ℝ) ≤ |(qubitBasis 0).expectation (pauliXObservable.icomm pauliYObservable)| := by
+    rw [pauliX_icomm_pauliY_exp_ket0]
+    norm_num
+  refine ⟨qubit, qubitBasis 0, pauliXObservable, pauliYObservable, hccr, ?_⟩
+  have hanticomm :
+      (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliYObservable).op = 0 := by
+    rw [QITFoundation.Uncertainty.Observable.anticomm_op,
+      pauliXObservable_op_anticomm_pauliYObservable_op]
+    abel
+  have hanticomm_exp :
+      (qubitBasis 0).expectation
+        (QITFoundation.Uncertainty.Observable.anticomm pauliXObservable pauliYObservable) = 0 := by
+    rw [PureState.expectation_eq_re_inner, hanticomm, zero_apply, inner_zero_right]
+    simp
+  simp only [QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState,
+    QITFoundation.Bosonic.GaussianBridge.singleModeGaussianOfBounds,
+    Matrix.fromBlocks_apply₁₂, Matrix.diagonal_apply_eq]
+  rw [QITFoundation.Uncertainty.covariance, hanticomm_exp, pauliX_exp_ket0, pauliY_exp_ket0]
+  norm_num
+
+/-! ## 15. Boltzmann Gibbs Density & Johnson–Nyquist Noise (`QITFoundation.Thermodynamics.Boltzmann`) -/
+
+theorem boltzmannGibbs_witness :
+    ∃ (E₀ E₁ kB T : ℝ),
+      QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity E₀ E₁ kB T 0 0 = 3 / 4 := by
+  refine ⟨0, 1, 1, AxQM.Concrete.boltzmannTemperature 0 1 1 (3 / 4), ?_⟩
+  have hstat :=
+    (QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity_stationary 0 1 1 (3 / 4)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).2.2.2.1
+  have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℝ => M 0 0) hstat
+  simpa using h00
+
+theorem boltzmannGibbs_counterexample :
+    ∃ (E₀ E₁ kB T : ℝ),
+      QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity E₀ E₁ kB T 0 0 ≠ 3 / 4 := by
+  refine ⟨0, 1, 1, AxQM.Concrete.boltzmannTemperature 0 1 1 (2 / 3), ?_⟩
+  have hstat :=
+    (QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity_stationary 0 1 1 (2 / 3)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).2.2.2.1
+  have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℝ => M 0 0) hstat
+  simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_fin_one] at h00
+  rw [h00]
+  norm_num
+
+theorem johnsonNyquist_witness :
+    QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq 1 1 2 2 = 4 := by
+  unfold QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq
+    QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentPSD
+  norm_num
+
+theorem johnsonNyquist_ordered_decrease :
+    QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq 1 1 2 4 = 2 ∧
+    QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq 1 1 2 4 <
+      QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq 1 1 2 2 := by
+  refine ⟨?_, ?_⟩
+  · unfold QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq
+      QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentPSD
+    norm_num
+  · exact QITFoundation.Thermodynamics.Boltzmann.johnsonNyquist_strict_anti_mono_R 1 1 2 2 4
+      zero_lt_one zero_lt_one (by norm_num) (by norm_num) (by norm_num)
+
+theorem johnsonNyquist_counterexample :
+    QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq 1 1 2 4 ≠ 4 := by
+  rw [johnsonNyquist_ordered_decrease.1]
+  norm_num
+
+/-! ## 16. Quantum Ehrenfest Current (`QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent`) -/
+
+theorem ehrenfestCurrent_witness :
+    ∃ (S : QSystem.{0}) (H X : Observable S) (ψ : PureState S) (t : ℝ),
+      QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent H X ψ t = 0 := by
+  refine ⟨qubit, pauliZObservable, pauliZObservable, qubitBasis 0, 0, ?_⟩
+  exact (QITFoundation.Electromagnetism.ChargeContinuity.quantum_charge_conservation_from_heisenberg
+    pauliZObservable pauliZObservable (qubitBasis 0) 0 rfl).2
+
+theorem ehrenfestCurrent_counterexample :
+    ∃ (S : QSystem.{0}) (H X : Observable S) (ψ : PureState S) (t : ℝ),
+      QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent H X ψ t ≠ 0 := by
+  refine ⟨qubit, pauliXObservable, pauliYObservable, qubitBasis 0, 0, ?_⟩
+  unfold QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent
+  have hev : (pauliXObservable.hamEvolution 0).evolvePure (qubitBasis 0) = qubitBasis 0 := by
+    rw [Observable.hamEvolution_eq_propagator, Observable.propagator_self]
+    ext1
+    simp [Evolution.evolvePure, Evolution.id_op]
+    rfl
+  rw [hev, pauliX_icomm_pauliY_exp_ket0]
+  norm_num
+
+/-! ## 17. Field-Level 3D Maxwell PDEs & Local Lagrangian Stationarity (`QITFoundation.Electromagnetism.Maxwell3D`) -/
+
+private theorem maxwell_zero_potentials_unit_charge_not_inhom :
+    ¬ QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs 1 1
+      (fun _ => 0) (fun _ _ => 0) (fun _ => 1) (fun _ _ => 0) := by
+  intro hM
+  have hg := hM.gauss_electric (fun _ => 0)
+  have hE0 :
+      QITFoundation.Electromagnetism.Maxwell3D.electricField
+        (fun _ => (0 : ℝ)) (fun _ _ => (0 : ℝ)) = fun _ _ => 0 := by
+    funext p i
+    simp [QITFoundation.Electromagnetism.Maxwell3D.electricField,
+      QITFoundation.Electromagnetism.Maxwell3D.grad3D,
+      QITFoundation.Electromagnetism.Maxwell3D.timeDeriv,
+      QITFoundation.Electromagnetism.Maxwell3D.spaceDeriv,
+      QITFoundation.Electromagnetism.Maxwell3D.partialDeriv]
+  rw [hE0] at hg
+  simp [QITFoundation.Electromagnetism.Maxwell3D.div3D,
+    QITFoundation.Electromagnetism.Maxwell3D.spaceDeriv,
+    QITFoundation.Electromagnetism.Maxwell3D.partialDeriv] at hg
+
+theorem maxwellInhomogeneous_ampere_counterexample :
+    ¬ QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs 1 1
+      (fun _ => 0) (fun _ _ => 0) (fun _ => 0) (fun _ i => if i = 0 then 1 else 0) := by
+  intro hM
+  have ha := hM.ampere_maxwell (fun _ => 0) 0
+  have hE0 :
+      QITFoundation.Electromagnetism.Maxwell3D.electricField
+        (fun _ => (0 : ℝ)) (fun _ _ => (0 : ℝ)) = fun _ _ => 0 := by
+    funext p i
+    simp [QITFoundation.Electromagnetism.Maxwell3D.electricField,
+      QITFoundation.Electromagnetism.Maxwell3D.grad3D,
+      QITFoundation.Electromagnetism.Maxwell3D.timeDeriv,
+      QITFoundation.Electromagnetism.Maxwell3D.spaceDeriv,
+      QITFoundation.Electromagnetism.Maxwell3D.partialDeriv]
+  have hB0 :
+      QITFoundation.Electromagnetism.Maxwell3D.magneticField
+        (fun _ _ => (0 : ℝ)) = fun _ _ => 0 := by
+    funext p i
+    fin_cases i <;> simp [QITFoundation.Electromagnetism.Maxwell3D.magneticField,
+      QITFoundation.Electromagnetism.Maxwell3D.curl3D,
+      QITFoundation.Electromagnetism.Maxwell3D.spaceDeriv,
+      QITFoundation.Electromagnetism.Maxwell3D.partialDeriv]
+  rw [hE0, hB0] at ha
+  simp [QITFoundation.Electromagnetism.Maxwell3D.curl3D,
+    QITFoundation.Electromagnetism.Maxwell3D.timeDerivVec,
+    QITFoundation.Electromagnetism.Maxwell3D.timeDeriv,
+    QITFoundation.Electromagnetism.Maxwell3D.spaceDeriv,
+    QITFoundation.Electromagnetism.Maxwell3D.partialDeriv] at ha
+
+theorem maxwellInhomogeneous_witness :
+    QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs 1 1
+      (fun p => p 0 * (p 1) ^ 2 / 2) (fun _ _ => 0) (fun p => -1 * p 0)
+      (fun p i => if i = 0 then 1 * p 1 else 0) :=
+  (QITFoundation.Electromagnetism.Maxwell3D.maxwellInhomogeneousEqs_nonzero_transport_inhabited
+    1 1 zero_lt_one zero_lt_one).1
+
+theorem maxwellInhomogeneous_counterexample :
+    ¬ QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs 1 1
+      (fun _ => 0) (fun _ _ => 0) (fun _ => 1) (fun _ _ => 0) :=
+  maxwell_zero_potentials_unit_charge_not_inhom
+
+theorem maxwellLagrangianStationary_witness :
+    QITFoundation.Electromagnetism.Maxwell3D.MaxwellLagrangianStationary 1 1
+      (fun p => p 0 * (p 1) ^ 2 / 2) (fun _ _ => 0) (fun p => -1 * p 0)
+      (fun p i => if i = 0 then 1 * p 1 else 0) :=
+  (QITFoundation.Electromagnetism.Maxwell3D.maxwellLagrangianStationary_nonzero_transport_inhabited
+    1 1 zero_lt_one zero_lt_one).1
+
+theorem maxwellLagrangianStationary_counterexample :
+    ¬ QITFoundation.Electromagnetism.Maxwell3D.MaxwellLagrangianStationary 1 1
+      (fun _ => 0) (fun _ _ => 0) (fun _ => 0) (fun _ i => if i = 0 then 1 else 0) := by
+  intro hS
+  exact maxwellInhomogeneous_ampere_counterexample
+    (QITFoundation.Electromagnetism.Maxwell3D.maxwellInhomogeneousEqs_of_lagrangian_stationary hS)
+
 end
 
 end QITFoundationVacuity
@@ -782,7 +1045,25 @@ def vacuityRegistry : List VacuityPair :=
       ``QITFoundationVacuity.opticsPassive_counterexample⟩,
     ⟨``QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair, true,
       ``QITFoundationVacuity.gaussianPassiveComplex_witness,
-      ``QITFoundationVacuity.gaussianPassiveComplex_counterexample⟩ ]
+      ``QITFoundationVacuity.gaussianPassiveComplex_counterexample⟩,
+    ⟨``QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState, false,
+      ``QITFoundationVacuity.gaussianBridge_witness,
+      ``QITFoundationVacuity.gaussianBridge_counterexample⟩,
+    ⟨``QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity, false,
+      ``QITFoundationVacuity.boltzmannGibbs_witness,
+      ``QITFoundationVacuity.boltzmannGibbs_counterexample⟩,
+    ⟨``QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq, false,
+      ``QITFoundationVacuity.johnsonNyquist_witness,
+      ``QITFoundationVacuity.johnsonNyquist_counterexample⟩,
+    ⟨``QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent, false,
+      ``QITFoundationVacuity.ehrenfestCurrent_witness,
+      ``QITFoundationVacuity.ehrenfestCurrent_counterexample⟩,
+    ⟨``QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs, true,
+      ``QITFoundationVacuity.maxwellInhomogeneous_witness,
+      ``QITFoundationVacuity.maxwellInhomogeneous_counterexample⟩,
+    ⟨``QITFoundation.Electromagnetism.Maxwell3D.MaxwellLagrangianStationary, true,
+      ``QITFoundationVacuity.maxwellLagrangianStationary_witness,
+      ``QITFoundationVacuity.maxwellLagrangianStationary_counterexample⟩ ]
 
 namespace Spec
 
@@ -905,6 +1186,58 @@ def gaussianPassiveComplexCounterexample : Prop :=
   ¬ QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair
     !![(0 : ℂ), 1; 0, 0] !![(1 : ℂ), 0; 0, 0]
 
+def gaussianBridgeWitness : Prop :=
+  ∃ (S : QSystem.{0}) (ψ : PureState S) (Q P : Observable S)
+    (hccr : (2 : ℝ) ≤ |ψ.expectation (Q.icomm P)|),
+    (QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState ψ Q P hccr).cov
+      (Sum.inl 0) (Sum.inr 0) = 1
+
+def gaussianBridgeCounterexample : Prop :=
+  ∃ (S : QSystem.{0}) (ψ : PureState S) (Q P : Observable S)
+    (hccr : (2 : ℝ) ≤ |ψ.expectation (Q.icomm P)|),
+    (QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState ψ Q P hccr).cov
+      (Sum.inl 0) (Sum.inr 0) ≠ 1
+
+def boltzmannGibbsWitness : Prop :=
+  ∃ (E₀ E₁ kB T : ℝ),
+    QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity E₀ E₁ kB T 0 0 = 3 / 4
+
+def boltzmannGibbsCounterexample : Prop :=
+  ∃ (E₀ E₁ kB T : ℝ),
+    QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity E₀ E₁ kB T 0 0 ≠ 3 / 4
+
+def johnsonNyquistWitness : Prop :=
+  QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq 1 1 2 2 = 4
+
+def johnsonNyquistCounterexample : Prop :=
+  QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq 1 1 2 4 ≠ 4
+
+def ehrenfestCurrentWitness : Prop :=
+  ∃ (S : QSystem.{0}) (H X : Observable S) (ψ : PureState S) (t : ℝ),
+    QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent H X ψ t = 0
+
+def ehrenfestCurrentCounterexample : Prop :=
+  ∃ (S : QSystem.{0}) (H X : Observable S) (ψ : PureState S) (t : ℝ),
+    QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent H X ψ t ≠ 0
+
+def maxwellInhomogeneousWitness : Prop :=
+  QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs 1 1
+    (fun p => p 0 * (p 1) ^ 2 / 2) (fun _ _ => 0) (fun p => -1 * p 0)
+    (fun p i => if i = 0 then 1 * p 1 else 0)
+
+def maxwellInhomogeneousCounterexample : Prop :=
+  ¬ QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs 1 1
+    (fun _ => 0) (fun _ _ => 0) (fun _ => 1) (fun _ _ => 0)
+
+def maxwellLagrangianStationaryWitness : Prop :=
+  QITFoundation.Electromagnetism.Maxwell3D.MaxwellLagrangianStationary 1 1
+    (fun p => p 0 * (p 1) ^ 2 / 2) (fun _ _ => 0) (fun p => -1 * p 0)
+    (fun p i => if i = 0 then 1 * p 1 else 0)
+
+def maxwellLagrangianStationaryCounterexample : Prop :=
+  ¬ QITFoundation.Electromagnetism.Maxwell3D.MaxwellLagrangianStationary 1 1
+    (fun _ => 0) (fun _ _ => 0) (fun _ => 0) (fun _ i => if i = 0 then 1 else 0)
+
 end
 
 end Spec
@@ -939,7 +1272,19 @@ def requiredVacuityTargets : List (Name × Bool × Name × Name) :=
     (``QITFoundation.Optics.IsPassiveMat, true,
       ``Spec.opticsPassiveWitness, ``Spec.opticsPassiveCounterexample),
     (``QITFoundation.Bosonic.Gaussian.IsPassiveComplexPair, true,
-      ``Spec.gaussianPassiveComplexWitness, ``Spec.gaussianPassiveComplexCounterexample) ]
+      ``Spec.gaussianPassiveComplexWitness, ``Spec.gaussianPassiveComplexCounterexample),
+    (``QITFoundation.Bosonic.GaussianBridge.gaussianStateOfAxQMPureState, false,
+      ``Spec.gaussianBridgeWitness, ``Spec.gaussianBridgeCounterexample),
+    (``QITFoundation.Thermodynamics.Boltzmann.gibbsTwoLevelDensity, false,
+      ``Spec.boltzmannGibbsWitness, ``Spec.boltzmannGibbsCounterexample),
+    (``QITFoundation.Thermodynamics.Boltzmann.johnsonNyquistCurrentNoiseSq, false,
+      ``Spec.johnsonNyquistWitness, ``Spec.johnsonNyquistCounterexample),
+    (``QITFoundation.Electromagnetism.ChargeContinuity.ehrenfestCurrent, false,
+      ``Spec.ehrenfestCurrentWitness, ``Spec.ehrenfestCurrentCounterexample),
+    (``QITFoundation.Electromagnetism.Maxwell3D.MaxwellInhomogeneousEqs, true,
+      ``Spec.maxwellInhomogeneousWitness, ``Spec.maxwellInhomogeneousCounterexample),
+    (``QITFoundation.Electromagnetism.Maxwell3D.MaxwellLagrangianStationary, true,
+      ``Spec.maxwellLagrangianStationaryWitness, ``Spec.maxwellLagrangianStationaryCounterexample) ]
 
 def standardAxioms : NameSet :=
   .ofList [``propext, ``Classical.choice, ``Quot.sound]

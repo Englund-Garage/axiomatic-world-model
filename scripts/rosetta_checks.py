@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Rosetta numerical cross-checks (NumPy / SciPy) for QITFoundation Milestone 2 modules:
+"""Rosetta numerical cross-checks (NumPy / SciPy) for QITFoundation Milestone 2 & Tier-1 TCB bridge modules:
 
-1. QITFoundation/Postulates/Uncertainty.lean  (Robertson-Schrodinger, Heisenberg, Pauli saturation)
-2. QITFoundation/Postulates/Lindblad.lean     (GKSL generator, expm vs solve_ivp, open Ehrenfest, qubit AD)
-3. QITFoundation/Bosonic/Gaussian.lean        (omegaMatrix, symplectic maps, Sigma + i*Omega >= 0, squeezed saturation)
-4. QITFoundation/Optics/Scattering.lean       (Redheffer star product, Halmos SVD unitary dilation, Caves bound)
+1. QITFoundation/Postulates/Uncertainty.lean          (Robertson-Schrodinger, Heisenberg, Pauli saturation)
+2. QITFoundation/Postulates/Lindblad.lean             (GKSL generator, expm vs solve_ivp, open Ehrenfest, qubit AD)
+3. QITFoundation/Bosonic/Gaussian.lean                (omegaMatrix, symplectic maps, Sigma + i*Omega >= 0, squeezed saturation)
+4. QITFoundation/Optics/Scattering.lean               (Redheffer star product, Halmos SVD unitary dilation, Caves bound)
+5. QITFoundation/Bosonic/GaussianBridge.lean          (AxQM pure state -> GaussianState 1, shared Lindblad/attenuator eta, no-CCR vs squeezer)
+6. QITFoundation/Thermodynamics/Boltzmann.lean        (Gibbs stationary density, Boltzmann temperature inversion, Johnson-Nyquist scaling)
+7. QITFoundation/Electromagnetism/{ChargeContinuity,Maxwell3D}.lean (Ehrenfest KCL, 3D Maxwell PDEs, continuity, Euler-Lagrange 4-div)
 """
 
 from __future__ import annotations
@@ -775,6 +778,493 @@ def check_scattering() -> None:
         _require(added_out / gain + TOL >= 0.5 * abs(1.0 - 1.0 / gain), "Caves input-referred bound violated")
 
 
+def _single_mode_sigma_from_pure_state(
+    psi: np.ndarray, q_op: np.ndarray, p_op: np.ndarray
+) -> tuple[np.ndarray, float]:
+    exp_q = float(np.real(np.vdot(psi, q_op @ psi)))
+    exp_p = float(np.real(np.vdot(psi, p_op @ psi)))
+    var_q = float(np.real(np.vdot(psi, (q_op @ q_op) @ psi))) - exp_q**2
+    var_p = float(np.real(np.vdot(psi, (p_op @ p_op) @ psi))) - exp_p**2
+    cov_qp = 0.5 * float(np.real(np.vdot(psi, (q_op @ p_op + p_op @ q_op) @ psi))) - exp_q * exp_p
+    icomm = 1j * (q_op @ p_op - p_op @ q_op)
+    icomm_exp = float(np.real(np.vdot(psi, icomm @ psi)))
+    sigma = np.array([[var_q, cov_qp], [cov_qp, var_p]], dtype=float)
+    return sigma, icomm_exp
+
+
+def check_gaussian_bridge() -> None:
+    """Cross-check QITFoundation/Bosonic/GaussianBridge.lean (G1, G2, G3)."""
+    omega1 = np.array([[0.0, 1.0], [-1.0, 0.0]], dtype=float)
+
+    # G1: Exact Pauli witness on |0> (uncorrelated) AND correlated witness Q=X, P=X+Y (cov_qp = +1)
+    sigma_x = np.array([[0, 1], [1, 0]], dtype=complex)
+    sigma_y = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    ket0 = np.array([1.0, 0.0], dtype=complex)
+    sig_pauli, icomm_pauli = _single_mode_sigma_from_pure_state(ket0, sigma_x, sigma_y)
+    _require(math.isclose(abs(icomm_pauli), 2.0, abs_tol=TOL), "Pauli Bridge G1 |<i[Q,P]>| mismatch")
+    _require(np.allclose(sig_pauli, np.eye(2), atol=TOL), "Pauli Bridge G1 covariance mismatch")
+    eigs_pauli = np.linalg.eigvalsh(sig_pauli + 1j * omega1)
+    _require(math.isclose(float(eigs_pauli[0]), 0.0, abs_tol=TOL), "Pauli Bridge G1 saturation mismatch")
+
+    sig_corr, icomm_corr = _single_mode_sigma_from_pure_state(ket0, sigma_x, sigma_x + sigma_y)
+    _require(math.isclose(abs(icomm_corr), 2.0, abs_tol=TOL), "Correlated Bridge G1 |<i[Q,P]>| mismatch")
+    _require(
+        math.isclose(float(sig_corr[0, 1]), 1.0, abs_tol=TOL),
+        f"Correlated Bridge G1 signed cross-covariance mismatch: {sig_corr[0, 1]}",
+    )
+    _require(
+        np.allclose(sig_corr, np.array([[1.0, 1.0], [1.0, 2.0]]), atol=TOL),
+        f"Correlated Bridge G1 covariance matrix mismatch: {sig_corr}",
+    )
+    eigs_corr = np.linalg.eigvalsh(sig_corr + 1j * omega1)
+    _require(
+        math.isclose(float(eigs_corr[0]), 0.0, abs_tol=TOL),
+        "Correlated Bridge G1 saturation mismatch",
+    )
+
+    sig_neg, icomm_neg = _single_mode_sigma_from_pure_state(ket0, sigma_x, sigma_y - sigma_x)
+    _require(math.isclose(abs(icomm_neg), 2.0, abs_tol=TOL), "Neg-correlated Bridge G1 |<i[Q,P]>| mismatch")
+    _require(
+        math.isclose(float(sig_neg[0, 1]), -1.0, abs_tol=TOL),
+        f"Neg-correlated Bridge G1 signed cross-covariance mismatch: {sig_neg[0, 1]}",
+    )
+    _require(
+        np.allclose(sig_neg, np.array([[1.0, -1.0], [-1.0, 2.0]]), atol=TOL),
+        f"Neg-correlated Bridge G1 covariance matrix mismatch: {sig_neg}",
+    )
+    eigs_neg = np.linalg.eigvalsh(sig_neg + 1j * omega1)
+    _require(
+        math.isclose(float(eigs_neg[0]), 0.0, abs_tol=TOL),
+        "Neg-correlated Bridge G1 saturation mismatch",
+    )
+
+    # G1: Random finite-dimensional states rescaled to |<i[Q,P]>| >= 2 yield bona-fide GaussianState 1
+    checked = 0
+    for d in (2, 3, 5):
+        for _ in range(15):
+            psi = RNG.normal(size=d) + 1j * RNG.normal(size=d)
+            psi /= np.linalg.norm(psi)
+            q_op = _random_hermitian(d)
+            p_op = _random_hermitian(d)
+            _, icomm_raw = _single_mode_sigma_from_pure_state(psi, q_op, p_op)
+            if abs(icomm_raw) < 1e-4:
+                continue
+            scale = math.sqrt(2.5 / abs(icomm_raw))
+            sig, icomm_scaled = _single_mode_sigma_from_pure_state(psi, scale * q_op, scale * p_op)
+            _require(abs(icomm_scaled) >= 2.0 - TOL, "Bridge G1 rescaled commutator below 2")
+            _require(sig[0, 0] > 0.0, "Bridge G1 sigma_qq not strictly positive")
+            det_sig = float(sig[0, 0] * sig[1, 1] - sig[0, 1] ** 2)
+            _require(det_sig + TOL >= 1.0, "Bridge G1 determinant bound violated")
+            eigs = np.linalg.eigvalsh(sig + 1j * omega1)
+            _require(float(np.min(eigs)) >= -TOL, f"Bridge G1 Sigma+i*Omega not PSD: {eigs}")
+            checked += 1
+    _require(checked >= 30, "Bridge G1 random sample coverage too small")
+
+    # G2: Shared survival transmittance eta = exp(-lam * t) between Gaussian thermalAttenuator and AxQM dampedRho
+    rho0 = np.array([[0.25, 0.2 + 0.15j], [0.2 - 0.15j, 0.75]], dtype=complex)
+    sig_in = np.array([[1.0, 0.8], [0.8, 1.64]], dtype=float)
+    sig_env = 3.0 * np.eye(2)
+    l_ad = np.array([[0.0, 1.0], [0.0, 0.0]], dtype=complex)
+    for lam, t_val in ((0.0, 1.2), (0.7, 0.0), (0.85, 1.3), (1.9, 0.65)):
+        eta = math.exp(-(lam * t_val))
+        _require(0.0 < eta <= 1.0 + TOL, f"Bridge G2 survival transmittance out of (0,1]: {eta}")
+        sig_out = eta * sig_in + (1.0 - eta) * sig_env
+        eigs_out = np.linalg.eigvalsh(sig_out + 1j * omega1)
+        _require(float(np.min(eigs_out)) >= -TOL, "Bridge G2 attenuated Gaussian not bona fide")
+
+        # AxQM.Concrete.dampedRho analytic formula & Kraus operators
+        sqrt_eta = math.sqrt(eta)
+        sqrt_loss = math.sqrt(max(0.0, 1.0 - eta))
+        k0 = np.array([[1.0, 0.0], [0.0, sqrt_eta]], dtype=complex)
+        k1 = np.array([[0.0, sqrt_loss], [0.0, 0.0]], dtype=complex)
+        _require(
+            np.allclose(k0.conj().T @ k0 + k1.conj().T @ k1, np.eye(2), atol=TOL),
+            "Bridge G2 Kraus completeness failed",
+        )
+        rho_t = k0 @ rho0 @ k0.conj().T + k1 @ rho0 @ k1.conj().T
+        _require(
+            math.isclose(float(np.real(rho_t[1, 1])), eta * float(np.real(rho0[1, 1])), abs_tol=TOL),
+            "Bridge G2 excited population decay mismatch",
+        )
+        # Independent ODE integration of Lindblad master equation
+        super_l = _gksl_superop_matrix(np.zeros((2, 2), dtype=complex), [math.sqrt(lam) * l_ad])
+        rho_ode = (linalg.expm(t_val * super_l) @ rho0.reshape(-1, order="F")).reshape((2, 2), order="F")
+        _require(np.allclose(rho_t, rho_ode, atol=TOL), "Bridge G2 Kraus vs Lindblad ODE mismatch")
+        # Compare full attenuated covariance matrix entry-by-entry against qubit ODE survival fraction
+        eta_from_qubit = float(np.real(rho_ode[1, 1])) / float(np.real(rho0[1, 1]))
+        expected_sig_out = eta_from_qubit * sig_in + (1.0 - eta_from_qubit) * sig_env
+        _require(
+            np.allclose(sig_out, expected_sig_out, atol=TOL),
+            f"Bridge G2 full covariance vs Lindblad survival mismatch: {sig_out} vs {expected_sig_out}",
+        )
+
+    # G3: Finite-dimensional no-CCR vs symplectic squeezer saturation (matching Lean singleModeSqueezer r = diag(exp(-r), exp(r)))
+    for d in (1, 2, 3, 5):
+        a_mat = RNG.normal(size=(d, d)) + 1j * RNG.normal(size=(d, d))
+        b_mat = RNG.normal(size=(d, d)) + 1j * RNG.normal(size=(d, d))
+        comm = a_mat @ b_mat - b_mat @ a_mat
+        _require(abs(np.trace(comm)) < TOL, "Finite-dim commutator trace nonzero")
+        _require(not np.allclose(comm, np.eye(d), atol=1e-6), "Finite-dim CCR unexpectedly satisfied")
+    for r in (-1.2, 0.0, 0.75, 1.5):
+        sq = np.diag([math.exp(-r), math.exp(r)])
+        _require(np.allclose(sq @ omega1 @ sq.T, omega1, atol=TOL), "Bridge G3 squeezer not symplectic")
+        sig_sq = sq @ np.eye(2) @ sq.T
+        _require(
+            math.isclose(float(sig_sq[0, 0]), math.exp(-2.0 * r), rel_tol=TOL, abs_tol=0.0)
+            and math.isclose(float(sig_sq[1, 1]), math.exp(2.0 * r), rel_tol=TOL, abs_tol=0.0),
+            f"Bridge G3 squeezed quadrature orientation mismatch at r={r}: {np.diag(sig_sq)}",
+        )
+        _require(
+            math.isclose(sig_sq[0, 0] * sig_sq[1, 1] - sig_sq[0, 1] ** 2, 1.0, rel_tol=TOL, abs_tol=0.0),
+            "Bridge G3 squeezed saturation mismatch",
+        )
+
+
+def _boltzmann_temperature(e0: float, e1: float, k_b: float, p_ground: float) -> float:
+    return (e1 - e0) / (k_b * math.log(p_ground / (1.0 - p_ground)))
+
+
+def _gibbs_two_level_density(e0: float, e1: float, k_b: float, temp: float) -> np.ndarray:
+    denom = k_b * temp
+    if denom == 0.0:
+        # Matches Lean's totalized real division x / 0 = 0 -> exp(0) / (exp(0) + exp(0)) = 1/2
+        return np.diag([0.5, 0.5])
+    # Subtract energies BEFORE dividing by kB*T to preserve exact shift invariance for large offsets
+    delta = (e1 - e0) / denom
+    if delta >= 0.0:
+        e_neg = math.exp(-delta)
+        z = 1.0 + e_neg
+        return np.diag([1.0 / z, e_neg / z])
+    e_pos = math.exp(delta)
+    z = e_pos + 1.0
+    return np.diag([e_pos / z, 1.0 / z])
+
+
+def _johnson_nyquist_noise_sq(k_b: float, temp: float, bw: float, r_ohm: float) -> float:
+    s_i = 4.0 * k_b * temp / r_ohm
+    return s_i * bw
+
+
+def check_boltzmann() -> None:
+    """Cross-check QITFoundation/Thermodynamics/Boltzmann.lean (T1-T5)."""
+    # T1: Unconditional normalization, large common energy shift invariance at non-unit kB*T, and kB*T=0
+    rho_shifted = _gibbs_two_level_density(1e15, 1e15 + 1.0, 1.0, 0.3)
+    rho_unshifted = _gibbs_two_level_density(0.0, 1.0, 1.0, 0.3)
+    _require(
+        math.isclose(float(np.trace(rho_shifted)), 1.0, rel_tol=TOL, abs_tol=0.0),
+        "Boltzmann T1 shifted Gibbs density trace != 1",
+    )
+    _require(
+        np.allclose(rho_shifted, rho_unshifted, rtol=TOL, atol=0.0),
+        "Boltzmann T1 energy-shift invariance violated",
+    )
+    rho_zero_kt = _gibbs_two_level_density(0.0, 1.0, 1.0, 0.0)
+    _require(
+        np.allclose(rho_zero_kt, np.diag([0.5, 0.5]), rtol=TOL, atol=0.0),
+        "Boltzmann T1 totalized kB*T=0 density mismatch",
+    )
+
+    # T2: Permitted inverted-population (negative-temperature) regime 0 < p < 1/2
+    t_inv = _boltzmann_temperature(0.0, 1.0, 1.0, 0.25)
+    _require(t_inv < 0.0, "Boltzmann T2 inverted population should yield T < 0")
+    rho_inv = _gibbs_two_level_density(0.0, 1.0, 1.0, t_inv)
+    _require(
+        math.isclose(float(np.trace(rho_inv)), 1.0, rel_tol=TOL, abs_tol=0.0)
+        and np.allclose(rho_inv, np.diag([0.25, 0.75]), rtol=TOL, atol=0.0),
+        "Boltzmann T2 inverted-population stationary density mismatch",
+    )
+
+    # T3-T5: Non-inverted thermal regime (E0 < E1, 1/2 < p < 1) with strict relative tolerances
+    k_b_si = 1.380649e-23
+    cases = [
+        (0.0, 1.0, 1.0, 0.75, 1e6, 50.0, 100.0),
+        (-0.5, 2.3, 0.4, 0.62, 2.5e3, 120.0, 470.0),
+        (0.0, 1.5e-21, k_b_si, 0.85, 1e9, 1e3, 1e4),
+    ]
+    for e0, e1, k_b, p, bw, r1, r2 in cases:
+        temp = _boltzmann_temperature(e0, e1, k_b, p)
+        _require(temp > 0.0, "Boltzmann T3 temperature not strictly positive")
+        thermal_energy = (e1 - e0) / math.log(p / (1.0 - p))
+        _require(
+            math.isclose(k_b * temp, thermal_energy, rel_tol=TOL, abs_tol=0.0),
+            "Boltzmann T3 kB*T != boltzmannThermalEnergy",
+        )
+        rho_gibbs = _gibbs_two_level_density(e0, e1, k_b, temp)
+        _require(
+            math.isclose(float(np.trace(rho_gibbs)), 1.0, rel_tol=TOL, abs_tol=0.0),
+            "Boltzmann T1/T2 Gibbs density trace != 1",
+        )
+        _require(
+            np.allclose(rho_gibbs, np.diag([p, 1.0 - p]), rtol=TOL, atol=0.0),
+            "Boltzmann T2 Gibbs density != diag(p, 1-p)",
+        )
+        noise1 = _johnson_nyquist_noise_sq(k_b, temp, bw, r1)
+        noise2 = _johnson_nyquist_noise_sq(k_b, temp, bw, r2)
+        expected1 = 4.0 * thermal_energy * bw / r1
+        _require(noise1 > 0.0 and noise2 > 0.0, "Boltzmann T4 noise variance not positive")
+        _require(
+            math.isclose(noise1, expected1, rel_tol=TOL, abs_tol=0.0),
+            f"Boltzmann T4 Johnson-Nyquist variance mismatch: {noise1} vs {expected1}",
+        )
+        _require(noise2 < noise1, "Boltzmann T5 resistance anti-monotonicity violated")
+        # Independence of kB at fixed (E0, E1, p, B, R)
+        temp_alt = _boltzmann_temperature(e0, e1, 3.7 * k_b, p)
+        noise1_alt = _johnson_nyquist_noise_sq(3.7 * k_b, temp_alt, bw, r1)
+        _require(
+            math.isclose(noise1, noise1_alt, rel_tol=TOL, abs_tol=0.0),
+            "Boltzmann T4 noise variance unexpectedly depended on kB",
+        )
+
+
+def _fd_partial(fn, p: np.ndarray, axis: int, step: float = 1e-4) -> np.ndarray | float:
+    e = np.zeros(4, dtype=float)
+    e[axis] = step
+    return (
+        -fn(p + 2.0 * e) + 8.0 * fn(p + e) - 8.0 * fn(p - e) + fn(p - 2.0 * e)
+    ) / (12.0 * step)
+
+
+def _fd_grad3(phi_fn, p: np.ndarray, step: float = 1e-4) -> np.ndarray:
+    return np.array([_fd_partial(phi_fn, p, i + 1, step) for i in range(3)], dtype=float)
+
+
+def _fd_div3(vec_fn, p: np.ndarray, step: float = 1e-4) -> float:
+    return float(sum(_fd_partial(lambda q, idx=i: vec_fn(q)[idx], p, i + 1, step) for i in range(3)))
+
+
+def _fd_curl3(vec_fn, p: np.ndarray, step: float = 1e-4) -> np.ndarray:
+    d1_f2 = float(_fd_partial(lambda q: vec_fn(q)[2], p, 2, step))
+    d2_f1 = float(_fd_partial(lambda q: vec_fn(q)[1], p, 3, step))
+    d2_f0 = float(_fd_partial(lambda q: vec_fn(q)[0], p, 3, step))
+    d0_f2 = float(_fd_partial(lambda q: vec_fn(q)[2], p, 1, step))
+    d0_f1 = float(_fd_partial(lambda q: vec_fn(q)[1], p, 1, step))
+    d1_f0 = float(_fd_partial(lambda q: vec_fn(q)[0], p, 2, step))
+    return np.array([d1_f2 - d2_f1, d2_f0 - d0_f2, d0_f1 - d1_f0], dtype=float)
+
+
+def _ampere_maxwell_residual(
+    curl_b: np.ndarray, j_vec: np.ndarray, dt_e: np.ndarray, eps0: float, mu0: float
+) -> np.ndarray:
+    return curl_b - (mu0 * j_vec + mu0 * eps0 * dt_e)
+
+
+def check_charge_continuity_and_maxwell3d() -> None:
+    """Cross-check ChargeContinuity.lean (EM1-EM4) and Maxwell3D.lean (PDEs & Euler-Lagrange)."""
+    pde_tol = 1e-7
+
+    # EM1 & EM2: 4D two-charge-sector U(1)-conserving Hamiltonian (Q_tot = diag(1, 1, 1, 2) != c*I)
+    # commuting with Q_tot = Q_node + Q_b0 + Q_b1 + Q_b2 while [H, Q_node] != 0
+    q_node = np.diag([1.0, 0.0, 0.0, 0.0]).astype(complex)
+    q_b0 = np.diag([0.0, 1.0, 0.0, 0.0]).astype(complex)
+    q_b1 = np.diag([0.0, 0.0, 1.0, 0.0]).astype(complex)
+    q_b2 = np.diag([0.0, 0.0, 0.0, 2.0]).astype(complex)
+    q_tot = q_node + q_b0 + q_b1 + q_b2
+    cross_sector_coupling = 0.0
+    h_mat = np.array(
+        [
+            [0.3, 0.7 - 0.2j, -0.4 + 0.5j, cross_sector_coupling],
+            [0.7 + 0.2j, -0.2, 0.6, 0.0],
+            [-0.4 - 0.5j, 0.6, 0.1, 0.0],
+            [cross_sector_coupling, 0.0, 0.0, 0.5],
+        ],
+        dtype=complex,
+    )
+    _require(np.allclose(h_mat, h_mat.conj().T, atol=TOL), "ChargeContinuity H not Hermitian")
+    _require(
+        not np.allclose(q_tot, q_tot[0, 0] * np.eye(4), atol=1e-6),
+        "ChargeContinuity Q_tot must have multiple charge sectors",
+    )
+    _require(np.allclose(h_mat @ q_tot, q_tot @ h_mat, atol=TOL), "ChargeContinuity [H, Q_tot] != 0")
+
+    psi0 = np.array([0.55 - 0.15j, -0.45 - 0.35j, 0.35 + 0.3j, 0.35 - 0.1j], dtype=complex)
+    psi0 /= np.linalg.norm(psi0)
+
+    def ehrenfest_current(x_op: np.ndarray, t_val: float) -> float:
+        psi_t = linalg.expm(-1j * t_val * h_mat) @ psi0
+        icomm = 1j * (h_mat @ x_op - x_op @ h_mat)
+        return float(np.real(np.vdot(psi_t, icomm @ psi_t)))
+
+    t_check = 0.45
+    dt = 1e-5
+    psi_p = linalg.expm(-1j * (t_check + dt) * h_mat) @ psi0
+    psi_m = linalg.expm(-1j * (t_check - dt) * h_mat) @ psi0
+    d_qnode_fd = float(np.real(np.vdot(psi_p, q_node @ psi_p) - np.vdot(psi_m, q_node @ psi_m))) / (2.0 * dt)
+    i_node = ehrenfest_current(q_node, t_check)
+    i_b0 = ehrenfest_current(q_b0, t_check)
+    i_b1 = ehrenfest_current(q_b1, t_check)
+    i_b2 = ehrenfest_current(q_b2, t_check)
+    i_tot = ehrenfest_current(q_tot, t_check)
+
+    _require(abs(i_tot) < TOL, f"EM1 total charge Ehrenfest current nonzero: {i_tot}")
+    _require(i_node < -1e-3, f"EM2 node Ehrenfest current must be strictly negative without sign flips: {i_node}")
+    _require(math.isclose(i_node, d_qnode_fd, abs_tol=1e-7), "EM1/EM2 Ehrenfest derivative mismatch")
+    _require(math.isclose(i_node + i_b0 + i_b1 + i_b2, 0.0, abs_tol=TOL), "EM2 quantum KCL sum != 0")
+
+    # Maxwell3D Witness 2: exact nonzero-transport solution matched to unmodified quantum node current (EM4 / V4)
+    eps0 = 1.7
+    mu0 = 0.85
+
+    def phi_tr(p: np.ndarray) -> float:
+        return float(p[0] * (p[1] ** 2) / 2.0)
+
+    def a_tr(p: np.ndarray) -> np.ndarray:
+        return np.zeros(3, dtype=float)
+
+    def rho_tr(p: np.ndarray) -> float:
+        return float(-eps0 * p[0])
+
+    def j_tr(p: np.ndarray) -> np.ndarray:
+        return np.array([eps0 * p[1], 0.0, 0.0], dtype=float)
+
+    def e_tr(p: np.ndarray) -> np.ndarray:
+        return -_fd_grad3(phi_tr, p) - np.asarray(_fd_partial(a_tr, p, 0), dtype=float)
+
+    def b_tr(p: np.ndarray) -> np.ndarray:
+        return _fd_curl3(a_tr, p)
+
+    p0 = np.array([t_check, 0.7, -0.3, 1.1], dtype=float)
+    dt_rho_tr = float(_fd_partial(rho_tr, p0, 0))
+    div_j_tr = _fd_div3(j_tr, p0)
+    _require(math.isclose(dt_rho_tr, -eps0, abs_tol=pde_tol), "Maxwell3D transport d_t rho != -eps0")
+    _require(math.isclose(div_j_tr, eps0, abs_tol=pde_tol), "Maxwell3D transport div J != eps0")
+    _require(math.isclose(dt_rho_tr + div_j_tr, 0.0, abs_tol=pde_tol), "Maxwell3D continuity failed")
+    _require(
+        math.isclose(_fd_div3(e_tr, p0), rho_tr(p0) / eps0, abs_tol=pde_tol),
+        "Maxwell3D transport Gauss electric failed",
+    )
+    curl_b_tr = _fd_curl3(b_tr, p0)
+    dt_e_tr = np.asarray(_fd_partial(e_tr, p0, 0), dtype=float)
+    _require(
+        np.allclose(_ampere_maxwell_residual(curl_b_tr, j_tr(p0), dt_e_tr, eps0, mu0), np.zeros(3), atol=pde_tol),
+        "Maxwell3D transport Ampere-Maxwell failed",
+    )
+
+    # Control-volume correspondence (EM4 / V4) directly using unmodified i_node < 0 and positive cell volumes
+    vols = np.array([-0.4 * i_node / eps0, -0.6 * i_node / eps0], dtype=float)
+    _require(bool(np.all(vols > 0.0)), "Control-volume cells must have positive volume")
+    cv_drho = float(np.sum(vols) * dt_rho_tr)
+    cv_divj = float(np.sum(vols) * div_j_tr)
+    _require(math.isclose(cv_drho, i_node, abs_tol=pde_tol), "Control-volume node current match failed")
+    _require(math.isclose(cv_drho + cv_divj, 0.0, abs_tol=pde_tol), "Control-volume balance failed")
+    _require(math.isclose(cv_divj, i_b0 + i_b1 + i_b2, abs_tol=pde_tol), "Control-volume KCL correspondence failed")
+
+    # Maxwell3D nontrivial 3D potentials with BOTH nonzero E and nonzero B:
+    # verify homogeneous equations (div B = 0, Faraday) and exact off-shell Euler-Lagrange 4-divergence identity
+    def phi_nl(p: np.ndarray) -> float:
+        t, x, y, z = p
+        return float(math.sin(0.8 * t + 0.5 * x) * math.cos(0.4 * y) + 0.3 * z * x)
+
+    def a_nl(p: np.ndarray) -> np.ndarray:
+        t, x, y, z = p
+        return np.array(
+            [
+                math.cos(0.6 * t - 0.7 * y) + 0.2 * z * x,
+                math.sin(0.5 * t + 0.9 * z) - 0.15 * x * y,
+                math.cos(0.4 * x + 0.8 * y) * math.exp(-0.2 * t),
+            ],
+            dtype=float,
+        )
+
+    def e_nl(p: np.ndarray) -> np.ndarray:
+        return -_fd_grad3(phi_nl, p) - np.asarray(_fd_partial(a_nl, p, 0), dtype=float)
+
+    def b_nl(p: np.ndarray) -> np.ndarray:
+        return _fd_curl3(a_nl, p)
+
+    p_nl = np.array([0.35, -0.45, 0.6, 0.25], dtype=float)
+    e_val = e_nl(p_nl)
+    b_val = b_nl(p_nl)
+    _require(float(np.linalg.norm(e_val)) > 0.1 and float(np.linalg.norm(b_val)) > 0.1, "Nontrivial E/B expected")
+    div_b = _fd_div3(b_nl, p_nl)
+    _require(abs(div_b) < pde_tol, f"Maxwell3D Gauss magnetic div B != 0: {div_b}")
+    curl_e = _fd_curl3(e_nl, p_nl)
+    dt_b = np.asarray(_fd_partial(b_nl, p_nl, 0), dtype=float)
+    _require(
+        np.allclose(curl_e + dt_b, np.zeros(3), atol=pde_tol),
+        f"Maxwell3D Faraday law curl E + d_t B != 0: {curl_e + dt_b}",
+    )
+
+    # Off-shell Euler-Lagrange first-variation identity for arbitrary smooth sources (rho, J) and variations (dphi, dA)
+    def rho_off(p: np.ndarray) -> float:
+        return float(0.4 * p[0] - 0.3 * p[1] + 0.2 * p[2])
+
+    def j_off(p: np.ndarray) -> np.ndarray:
+        return np.array([0.5 * p[1] + 0.1, -0.3 * p[2] + 0.2, 0.4 * p[0] - 0.1], dtype=float)
+
+    def dphi_fn(p: np.ndarray) -> float:
+        return float(math.cos(0.7 * p[0] + 0.3 * p[1] - 0.5 * p[2]) + 0.2 * p[3])
+
+    def da_fn(p: np.ndarray) -> np.ndarray:
+        return np.array(
+            [
+                math.sin(0.5 * p[0] + 0.4 * p[2]),
+                math.cos(0.3 * p[1] - 0.6 * p[3]),
+                math.sin(0.2 * p[0] - 0.5 * p[1] + 0.3 * p[3]),
+            ],
+            dtype=float,
+        )
+
+    def lagrangian_density(phi_f, a_f, p: np.ndarray) -> float:
+        e_f = -_fd_grad3(phi_f, p) - np.asarray(_fd_partial(a_f, p, 0), dtype=float)
+        b_f = _fd_curl3(a_f, p)
+        return float(
+            0.5 * eps0 * np.dot(e_f, e_f)
+            - (1.0 / (2.0 * mu0)) * np.dot(b_f, b_f)
+            - rho_off(p) * phi_f(p)
+            + np.dot(j_off(p), a_f(p))
+        )
+
+    tau = 1e-4
+    l_plus = lagrangian_density(
+        lambda q: phi_nl(q) + tau * dphi_fn(q),
+        lambda q: a_nl(q) + tau * da_fn(q),
+        p_nl,
+    )
+    l_minus = lagrangian_density(
+        lambda q: phi_nl(q) - tau * dphi_fn(q),
+        lambda q: a_nl(q) - tau * da_fn(q),
+        p_nl,
+    )
+    delta_l_gateaux = (l_plus - l_minus) / (2.0 * tau)
+
+    div_e_nl = _fd_div3(e_nl, p_nl)
+    dt_e_nl = np.asarray(_fd_partial(e_nl, p_nl, 0), dtype=float)
+    curl_b_nl = _fd_curl3(b_nl, p_nl)
+    bulk_term = float(
+        (eps0 * div_e_nl - rho_off(p_nl)) * dphi_fn(p_nl)
+        + np.dot(j_off(p_nl) + eps0 * dt_e_nl - (1.0 / mu0) * curl_b_nl, da_fn(p_nl))
+    )
+
+    def lambda_time(q: np.ndarray) -> float:
+        return float(-eps0 * np.dot(e_nl(q), da_fn(q)))
+
+    def lambda_space(q: np.ndarray) -> np.ndarray:
+        return -eps0 * e_nl(q) * dphi_fn(q) + (1.0 / mu0) * np.cross(b_nl(q), da_fn(q))
+
+    boundary_4div = float(_fd_partial(lambda_time, p_nl, 0)) + _fd_div3(lambda_space, p_nl)
+    _require(
+        math.isclose(delta_l_gateaux, bulk_term + boundary_4div, abs_tol=1e-6),
+        f"Maxwell3D Euler-Lagrange 4-divergence mismatch: {delta_l_gateaux} vs {bulk_term + boundary_4div}",
+    )
+
+    # Analytic nonzero-curl magnetostatic solution A=(0, 0, x^2/2) -> B=(0, -x, 0), curl B=(0, 0, -1), J=(0, 0, -1/mu0)
+    # exercising the exact same _ampere_maxwell_residual with mu0 != 1 and independent analytic J
+    def a_mag(p: np.ndarray) -> np.ndarray:
+        return np.array([0.0, 0.0, 0.5 * (p[1] ** 2)], dtype=float)
+
+    curl_b_mag = _fd_curl3(lambda q: _fd_curl3(a_mag, q), p_nl)
+    j_mag_analytic = np.array([0.0, 0.0, -1.0 / mu0], dtype=float)
+    _require(float(np.linalg.norm(curl_b_mag)) > 0.5, "Nonzero curl B required for permeability check")
+    _require(
+        np.allclose(
+            _ampere_maxwell_residual(curl_b_mag, j_mag_analytic, np.zeros(3), eps0, mu0),
+            np.zeros(3),
+            atol=pde_tol,
+        ),
+        "Maxwell3D on-shell Ampere-Maxwell permeability mismatch",
+    )
+
+
 EXACT_VAC_ATT_ASSERT = "math.isclose(added_vac_att, 0.5 * (1.0 - eta), abs_tol=TOL)"
 
 
@@ -882,6 +1372,138 @@ def _check_mutations_on_source(src: str) -> None:
             "check_gaussian",
             "Global ModeIdx(E1+E2) cascade",
         ),
+        (
+            "drop GaussianBridge G1 off-diagonal cross-covariance",
+            _single_replace(
+                src,
+                "    sigma = np.array([[var_q, cov_qp], [cov_qp, var_p]], dtype=float)",
+                "    sigma = np.array([[var_q, 0.0], [0.0, var_p]], dtype=float)",
+                "GaussianBridge G1 cross-covariance",
+            ),
+            "check_gaussian_bridge",
+            "Correlated Bridge G1 signed cross-covariance mismatch:",
+        ),
+        (
+            "strip sign from GaussianBridge G1 off-diagonal cross-covariance",
+            _single_replace(
+                src,
+                "    sigma = np.array([[var_q, cov_qp], [cov_qp, var_p]], dtype=float)",
+                "    sigma = np.array([[var_q, abs(cov_qp)], [abs(cov_qp), var_p]], dtype=float)",
+                "GaussianBridge G1 cross-covariance sign",
+            ),
+            "check_gaussian_bridge",
+            "Neg-correlated Bridge G1 signed cross-covariance mismatch:",
+        ),
+        (
+            "swap GaussianBridge G2 survival and loss coefficients",
+            _single_replace(
+                src,
+                "        sig_out = eta * sig_in + (1.0 - eta) * sig_env",
+                "        sig_out = (1.0 - eta) * sig_in + eta * sig_env",
+                "GaussianBridge G2 survival/loss swap",
+            ),
+            "check_gaussian_bridge",
+            "Bridge G2 full covariance vs Lindblad survival mismatch:",
+        ),
+        (
+            "freeze p-quadrature variance in GaussianBridge G2 attenuation",
+            _single_replace(
+                src,
+                "        sig_out = eta * sig_in + (1.0 - eta) * sig_env",
+                "        sig_out = eta * sig_in + (1.0 - eta) * sig_env; sig_out[1, 1] = sig_in[1, 1]",
+                "GaussianBridge G2 p-quadrature attenuation",
+            ),
+            "check_gaussian_bridge",
+            "Bridge G2 full covariance vs Lindblad survival mismatch:",
+        ),
+        (
+            "flip GaussianBridge G3 squeezer quadrature orientation",
+            _single_replace(
+                src,
+                "        sq = np.diag([math.exp(-r), math.exp(r)])",
+                "        sq = np.diag([math.exp(r), math.exp(-r)])",
+                "GaussianBridge G3 squeezer quadrature sign",
+            ),
+            "check_gaussian_bridge",
+            "Bridge G3 squeezed quadrature orientation mismatch",
+        ),
+        (
+            "flip GaussianBridge transmittance decay sign",
+            _single_replace(
+                src,
+                "        eta = math.exp(-(lam * t_val))",
+                "        eta = math.exp(+(lam * t_val))",
+                "GaussianBridge eta sign",
+            ),
+            "check_gaussian_bridge",
+            "Bridge G2 survival transmittance out of (0,1]:",
+        ),
+        (
+            "halve Johnson-Nyquist thermal noise prefactor",
+            _single_replace(
+                src,
+                "    s_i = 4.0 * k_b * temp / r_ohm",
+                "    s_i = 2.0 * k_b * temp / r_ohm",
+                "Johnson-Nyquist 4kBT/R prefactor",
+            ),
+            "check_boltzmann",
+            "Boltzmann T4 Johnson-Nyquist variance mismatch:",
+        ),
+        (
+            "double SI-scale Johnson-Nyquist noise variance only",
+            _single_replace(
+                src,
+                "    return s_i * bw",
+                "    return s_i * bw * (2.0 if k_b < 1e-20 else 1.0)",
+                "SI-scale Johnson-Nyquist relative tolerance",
+            ),
+            "check_boltzmann",
+            "Boltzmann T4 Johnson-Nyquist variance mismatch:",
+        ),
+        (
+            "inject cross-sector charge-breaking coupling in EM1 Hamiltonian",
+            _single_replace(
+                src,
+                "    cross_sector_coupling = 0.0",
+                "    cross_sector_coupling = 0.25",
+                "ChargeContinuity cross-sector coupling",
+            ),
+            "check_charge_continuity_and_maxwell3d",
+            "ChargeContinuity [H, Q_tot] != 0",
+        ),
+        (
+            "flip Faraday law sign in Maxwell3D check",
+            _single_replace(
+                src,
+                "        np.allclose(curl_e + dt_b, np.zeros(3), atol=pde_tol),",
+                "        np.allclose(curl_e - dt_b, np.zeros(3), atol=pde_tol),",
+                "Maxwell3D Faraday sign",
+            ),
+            "check_charge_continuity_and_maxwell3d",
+            "Maxwell3D Faraday law curl E + d_t B != 0:",
+        ),
+        (
+            "double magnetic curl prefactor in Maxwell3D Euler-Lagrange bulk term",
+            _single_replace(
+                src,
+                "        + np.dot(j_off(p_nl) + eps0 * dt_e_nl - (1.0 / mu0) * curl_b_nl, da_fn(p_nl))",
+                "        + np.dot(j_off(p_nl) + eps0 * dt_e_nl - (2.0 / mu0) * curl_b_nl, da_fn(p_nl))",
+                "Maxwell3D Euler-Lagrange 1/mu0 prefactor",
+            ),
+            "check_charge_continuity_and_maxwell3d",
+            "Maxwell3D Euler-Lagrange 4-divergence mismatch:",
+        ),
+        (
+            "drop mu0 permeability factor in shared Maxwell3D Ampere-Maxwell residual",
+            _single_replace(
+                src,
+                "    return curl_b - (mu0 * j_vec + mu0 * eps0 * dt_e)",
+                "    return curl_b - (j_vec + eps0 * dt_e)",
+                "Maxwell3D shared Ampere mu0 factor",
+            ),
+            "check_charge_continuity_and_maxwell3d",
+            "Maxwell3D on-shell Ampere-Maxwell permeability mismatch",
+        ),
     ]
     for label, mutated, fn_name, expected_diag in mutations:
         ns: dict[str, object] = {}
@@ -983,7 +1605,13 @@ def main(argv: list[str] | None = None) -> int:
     check_lindblad()
     check_gaussian()
     check_scattering()
-    print("Rosetta numerical cross-checks OK (Uncertainty, Lindblad, Gaussian, Scattering)")
+    check_gaussian_bridge()
+    check_boltzmann()
+    check_charge_continuity_and_maxwell3d()
+    print(
+        "Rosetta numerical cross-checks OK "
+        "(Uncertainty, Lindblad, Gaussian, Scattering, GaussianBridge, Boltzmann, ChargeContinuity, Maxwell3D)"
+    )
     if parsed.verify_negative_controls:
         verify_negative_controls()
     return 0
