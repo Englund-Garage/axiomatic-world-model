@@ -38,4 +38,5 @@ import QITFoundation.Electromagnetism.ChargeContinuity
 import QITFoundation.Electromagnetism.Maxwell3D
 import QITFoundation.Optics.Scattering
 
-/-! Core of foundation-ax (v0.1.0 scope): postulates, operator layer, API, bosonic, dynamics. -/
+/-! Core of axiomatic-world-model: postulates, operator layer, API, bosonic modes,
+physical bridges (Gaussian, thermodynamics, charge continuity, Maxwell, optics). -/

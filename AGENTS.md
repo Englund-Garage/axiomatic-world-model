@@ -1,9 +1,22 @@
 # AGENTS.md — Englund-Garage/axiomatic-world-model
 
-## Governing Role: Tier-1 Minimal Pinned TCB / Proof-Carrying Code
+## Governing role
 
-Every agent and contributor working in `Englund-Garage/axiomatic-world-model` MUST uphold its **Tier-1 Minimal Pinned TCB** invariants:
+`axiomatic-world-model` is a pinned, kernel-checked Lean 4 foundation library.
+Agents working in this repository keep that standard.
 
-1. **Zero `sorry`, Standard Axioms Only:** Only Lean's kernel and `[propext, Classical.choice, Quot.sound]` are trusted. Never admit `sorry`, `native_decide` (`Lean.ofReduceBool`), or unapproved custom axioms; keep `lean-toolchain`, `lakefile.*`, and `lake-manifest.json` pinned.
-2. **Foundational Integrity for Downstream Locked Bundles:** Because downstream Proof-Carrying Code repositories derive `specialUnitaryGroup`-style Locked Foundation Bundles (Gate E2) from declarations exported here and index canonical truth in **`neo4j-shared`**, preserve clean, non-vacuous, well-typed foundational definitions and theorems without ad-hoc shortcuts or dead fields.
-3. **Untrusted Search, Zero-Trust Kernel Checking:** External solvers and LLM agents sit outside the TCB; every contribution must pass Lean's kernel and statement/axiom audits before merge.
+1. **Standard axioms only.** Lean's kernel is the checker. The only permitted
+   axioms are `propext`, `Classical.choice`, and `Quot.sound`. Do not add
+   `sorry`, `admit`, `native_decide` (`Lean.ofReduceBool`), or a custom
+   `axiom`. Keep `lean-toolchain`, `lakefile.toml`, and `lake-manifest.json`
+   pinned.
+2. **Definitions match the mathematics.** New declarations are well-typed,
+   non-vacuous, and free of unused fields. Theorems cite the definitions they
+   claim to use. `scripts/VacuityAudit.lean` and `scripts/AxiomAudit.lean`
+   stay in force.
+3. **Kernel checking.** External solvers and language-model agents are outside
+   the trusted base. A change is ready when Lean's kernel and the repository
+   audits accept it.
+
+The public description of the modules, the build, and the verification suite
+is `README.md`. Contribution rules are `CONTRIBUTING.md`.

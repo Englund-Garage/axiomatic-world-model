@@ -1,9 +1,16 @@
 # CLAUDE.md — Englund-Garage/axiomatic-world-model
 
-## Core Principle: Tier-1 Minimal Pinned TCB / Proof-Carrying Code
+## Core principle
 
-`Englund-Garage/axiomatic-world-model` is a **Tier-1 Minimal Pinned TCB** foundation library (see [`AGENTS.md`](AGENTS.md) and [`README.md`](README.md)):
+`axiomatic-world-model` is a pinned, kernel-checked Lean 4 foundation library.
+Read [`AGENTS.md`](AGENTS.md) and [`README.md`](README.md) before changing it.
 
-- **Minimal Pinned TCB:** Zero `sorry`, standard axioms `[propext, Classical.choice, Quot.sound]` only, pinned `lean-toolchain` and `lake-manifest.json`.
-- **Canonical Truth for Downstream PCC Repos:** Declarations here serve as canonical truth indexed in `neo4j-shared` and consumed by downstream Proof-Carrying Code repos (`specialUnitaryGroup`-style Locked Foundation Bundles, Gate E2 — zero ad-hoc un-derived formula `def`s).
-- **Untrusted Search, Zero-Trust Kernel Checking:** External solvers and LLM agents sit outside the TCB; Lean's kernel independently verifies all theorems.
+- **Proofs.** Zero `sorry`, `admit`, `native_decide`, and custom `axiom`.
+  Only `propext`, `Classical.choice`, and `Quot.sound` are permitted.
+  `lean-toolchain` and `lake-manifest.json` stay pinned.
+- **Statements.** Definitions and theorems are the mathematics they name:
+  well-typed, non-vacuous, and free of unused fields that would make a result
+  hold for the wrong reason.
+- **Checking.** Lean's kernel verifies every theorem. `scripts/AxiomAudit.lean`,
+  `scripts/VacuityAudit.lean`, `scripts/check_orphan_modules.py`, and
+  `scripts/rosetta_checks.py` are the repository gates. Do not weaken them.

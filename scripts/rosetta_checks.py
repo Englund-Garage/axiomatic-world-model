@@ -375,7 +375,7 @@ def check_gaussian() -> None:
         np.linalg.norm(s_rot - _unitary_to_symplectic(u_ps_complex)) < TOL,
         "phaseShifter != unitaryToSymplectic",
     )
-    # Directional coupler unitary & interleaved (q0, p0, q1, p1) equivalence (LeanEDA bridge)
+    # Directional coupler unitary and interleaved (q0, p0, q1, p1) equivalence
     eta_dc = 0.64
     c_dc, s_dc_amp = math.sqrt(eta_dc), math.sqrt(1.0 - eta_dc)
     u_dc = np.array([[c_dc, 1j * s_dc_amp], [1j * s_dc_amp, c_dc]], dtype=complex)
@@ -1521,7 +1521,7 @@ def _check_mutations_on_source(src: str) -> None:
 
 
 def verify_negative_controls() -> None:
-    """Confirm that Astra-identified physical constant and Hermiticity mutations fail closed."""
+    """Confirm that planted physical-constant and Hermiticity mutations fail closed."""
     src = pathlib.Path(__file__).resolve().read_text(encoding="utf-8")
     _check_mutations_on_source(src)
 

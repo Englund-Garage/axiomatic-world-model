@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: If you use this library, please cite it using the metadata below.
+title: axiomatic-world-model
+type: software
+authors:
+  - family-names: Englund
+    given-names: Dirk
+    affiliation: Massachusetts Institute of Technology
+repository-code: https://github.com/Englund-Garage/axiomatic-world-model
+url: https://github.com/Englund-Garage/axiomatic-world-model
+license: MIT
+version: 0.2.1
+date-released: 2026-12-09
+abstract: >-
+  Lean 4 library of quantum-information foundations on AxQMLib and Mathlib.
+  It formalizes operator theory, developments from Wilde's Quantum Information
+  Theory and Nielsen & Chuang, Fock-space and amplitude-damping coding
+  theorems, and physical bridges for Gaussian bosonic states,
+  Boltzmann/Johnson–Nyquist noise, charge continuity, Maxwell's equations,
+  and optical scattering. Proofs use only Lean's three standard axioms.
+  Portions adapted from third-party sources remain under Apache-2.0; see NOTICE.
+  Git tag v0.2.1 is the quantum-information snapshot. The physical bridge
+  modules are on main after that tag; pin a commit when citing them.
+keywords:
+  - Lean 4
+  - quantum information theory
+  - formal verification
+  - Mathlib
+  - physics
