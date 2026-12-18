@@ -13,6 +13,8 @@ cannot interpret.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import pathlib
 import re
 import sys
@@ -21,11 +23,13 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 TOKEN_RE = re.compile(r"\b(sorry|admit|native_decide|ofReduceBool|sorryAx)\b")
+# Attributes may sit on the declaration line (`@[simp] axiom`) or on preceding
+# lines. Modifiers may follow the attributes.
 AXIOM_RE = re.compile(
-    r"(?:(?<=\n)|^)[ \t]*(?:@[^\n]*\n[ \t]*)*"
+    r"(?m)^[ \t]*"
+    r"(?:(?:@\[[^\]]*\]|@[A-Za-z_][A-Za-z0-9_'.]*)[ \t]*(?:\n[ \t]*)?)*"
     r"(?:(?:private|protected|unsafe|noncomputable|scoped|local|partial)[ \t]+)*"
-    r"axiom\b",
-    re.MULTILINE,
+    r"axiom\b"
 )
 
 
@@ -129,6 +133,12 @@ def run_self_test() -> None:
         ("axiom-decl", "axiom planted : False\n", True),
         ("private-axiom", "private axiom planted : False\n", True),
         ("attribute-axiom", "@[simp]\naxiom planted : False\n", True),
+        ("inline-attribute-axiom", "@[simp] axiom planted : False\n", True),
+        (
+            "inline-attributes-private-axiom",
+            "@[simp] @[inline] private axiom planted : False\n",
+            True,
+        ),
         ("comment-sorry", "/- sorry admit native_decide axiom -/\ntheorem planted : True := trivial\n", False),
         ("line-comment", "-- sorry\ntheorem planted : True := trivial\n", False),
         ("string-sorry", 'theorem planted : True := trivial\n#eval "sorry"\n', False),
@@ -152,7 +162,33 @@ def run_self_test() -> None:
                 )
             status = "rejected" if should_fail else "accepted"
             print(f"PASS (proof-surface fixture {status}): {label}")
+        empty = base / "empty-root"
+        empty.mkdir()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            status_code = gate(empty)
+        if status_code == 0 or "no Lean sources" not in err.getvalue():
+            raise AssertionError("empty proof-surface root was accepted")
+        print("PASS (proof-surface fixture rejected): empty root")
     print("PASS (proof-surface self-test fixtures)")
+
+
+def gate(root: pathlib.Path) -> int:
+    sources = lean_sources(root)
+    if not sources:
+        print(
+            f"proof surface scan FAILED: no Lean sources under {root}",
+            file=sys.stderr,
+        )
+        return 1
+    findings = scan(root)
+    if findings:
+        print("proof surface scan FAILED:", file=sys.stderr)
+        for item in findings:
+            print(f"  {item}", file=sys.stderr)
+        return 1
+    print(f"proof surface scan passed ({len(sources)} Lean files)")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -166,15 +202,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.self_test:
         run_self_test()
-    root = args.root.resolve()
-    findings = scan(root)
-    if findings:
-        print("proof surface scan FAILED:", file=sys.stderr)
-        for item in findings:
-            print(f"  {item}", file=sys.stderr)
-        return 1
-    print(f"proof surface scan passed ({len(lean_sources(root))} Lean files)")
-    return 0
+    return gate(args.root.resolve())
 
 
 if __name__ == "__main__":

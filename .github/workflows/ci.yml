@@ -72,16 +72,17 @@ jobs:
   lean:
     name: Lean build and kernel audits
     runs-on: ubuntu-latest
+    # Overall cap. Each step timeout below is that step's own ceiling.
     timeout-minutes: 90
     permissions:
       contents: read
-      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Install elan
+        # elan v4.5.0 is the installer. lean-toolchain selects Lean v4.36.0.
         timeout-minutes: 10
         run: |
           curl -sSfL "https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh" -o /tmp/elan-init.sh
@@ -91,9 +92,9 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .lake
-          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json', 'lakefile.toml') }}
           restore-keys: |
-            lake-${{ runner.os }}-
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-
       - name: Fetch Mathlib and AxQMLib build cache
         timeout-minutes: 20
         run: lake exe cache get
