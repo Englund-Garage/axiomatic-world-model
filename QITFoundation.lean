@@ -1,4 +1,6 @@
 import QITFoundation.Core
+-- Core includes the postulates, the operator layer, and the physical bridges
+-- (Gaussian states, thermodynamics, charge continuity, Maxwell, optics).
 -- v0.2.0 layers
 import QITFoundation.Postulates.PiTensorState
 import QITFoundation.Mathlib.PiTensorProduct.InnerProduct

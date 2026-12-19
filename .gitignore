@@ -2,5 +2,13 @@
 build/
 __pycache__/
 *.olean
+*.pyc
 .DS_Store
 out/
+*.swp
+*.swo
+*~
+*.orig
+.venv/
+venv/
+.idea/

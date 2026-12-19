@@ -7,7 +7,8 @@ Design (states via `HasSum` of the number-basis diagonal; beam-splitter output a
 relation on matrix entries) follows OpenAI's `OAI.InformationTheory.PhotonNumber.Basic`
 (github.com/openai/math @ 1581d4cb, Apache-2.0; see NOTICE); restated here
 in our own names; the Fock-basis beam-splitter coefficient is the textbook expansion of
-`(√η c† − √(1−η) d†)^a (√(1−η) c† + √η d†)^b |0⟩ / √(a! b!)`. Definitions are sorry-free; one open statement is listed in SORRY_BOUNTIES.md. -/
+`(√η c† − √(1−η) d†)^a (√(1−η) c† + √η d†)^b |0⟩ / √(a! b!)`.
+Definitions and theorems in this module are proved (`SORRY_BOUNTIES.md`). -/
 import Mathlib
 
 noncomputable section
